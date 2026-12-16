@@ -2,46 +2,34 @@
    sections, and the search and favorites pages. script.js builds the same
    markup in renderWallpaperCard, so keep the two in step. #}
 
-{# Renders an <img>, falling back to the gradient placeholder if the URL
-   fails, so a visitor never sees a broken-image icon. When the image
-   finishes loading (or fails), the parent gets .is-loaded, which removes
-   the shimmer sweep. fit defaults to "cover". width/height are optional
-   size hints so the browser knows the ratio before the file arrives. #}
 {% macro mediaOrFallback(src, alt, cssClass, gradientClass, fit="cover", loading="eager", width="", height="") %}
 {% if src %}<img class="{{ cssClass }}" src="{{ src }}" alt="{{ alt }}"{% if width and height %} width="{{ width }}" height="{{ height }}"{% endif %} loading="{{ loading }}" decoding="async" style="object-fit:{{ fit }};" onload="this.parentElement.classList.add('is-loaded');" onerror="this.style.display='none';this.nextElementSibling.style.display='block';this.parentElement.classList.add('is-loaded');"><div class="{{ cssClass }} {{ gradientClass or 'grad-1' }}" style="display:none;"></div>{% else %}<div class="{{ cssClass }} {{ gradientClass or 'grad-1' }}"></div>{% endif %}
 {% endmacro %}
 
 {% macro heartIcon() %}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"></path></svg>{% endmacro %}
 
-{# The one wallpaper card used everywhere. The outer div carries the
-   .wallpaper-card class and the filter data (category pages and search
-   filter and sort on it). Inside, the link opens the detail page, and the
-   Save heart is a sibling button laid over the corner, so tapping it saves
-   without following the link (script.js, "Card Save hearts"). The
-   resolution badge slides in on hover. Real downloads stay on the
-   detail page. Thumbnails are 480px wide; width/height give the browser
-   the ratio up front so nothing shifts while they load. #}
 {% macro wallpaperCard(w, extraClass="", loading="lazy") %}
 {% set ratio = "ratio-16-9" if w.data.category == "desktop" else "ratio-9-16" %}
 {% set meta = w.data.imageMeta %}
+{% set v = w.data.variants %}
+{% set resLabel = (v.effectiveLabel if v else (meta.label if meta else "")) %}
+{% set resTier = "8k" if resLabel == "8K" else ("4k" if resLabel == "4K" else ("2k" if resLabel == "2K" else "hd")) %}
 {% set thumbH = ((480 * meta.height / meta.width) | round) if (meta and meta.width) else (270 if w.data.category == "desktop" else 853) %}
-<div class="wallpaper-card reveal {{ extraClass }}" data-category="{{ w.data.category }}" data-subcategory="{{ (w.data.subcategory or '') | lower }}" data-tags="{{ ((w.data.tags or []) | join(',')) | lower }}" data-date="{{ w.data.date | isoDate }}">
+<div class="wallpaper-card reveal {{ extraClass }}" data-category="{{ w.data.category }}" data-subcategory="{{ (w.data.subcategory or '') | lower }}" data-tags="{{ ((w.data.tags or []) | join(',')) | lower }}" data-date="{{ w.data.date | isoDate }}" data-res="{{ resTier }}">
   <a href="{{ w.url }}" class="card-link">
     <div class="thumb {{ ratio }}{{ ' has-image' if w.data.cardImage }}">
       {{ mediaOrFallback(w.data.cardImage, w.data.imageAlt or w.data.title, "thumb-bg", w.data.gradientClass, "cover", loading, 480, thumbH) }}
-      {% if w.data.imageMeta %}<span class="res-badge">{{ w.data.imageMeta.label }}</span>{% endif %}
+      {% if resLabel %}<span class="res-badge{{ ' is-ai' if v and v.hasAiUpscale }}">{{ resLabel }}{% if v and v.hasAiUpscale %} AI{% endif %}</span>{% endif %}
     </div>
     <div class="card-info">
       <h3 class="card-title">{{ w.data.title }}</h3>
+      {% if meta %}<p class="card-res-meta">{{ v.effectiveDimensions if v else meta.dimensions }}</p>{% endif %}
     </div>
   </a>
   <button type="button" class="card-save" data-save-id="{{ w.page.fileSlug }}" aria-label="Save wallpaper" aria-pressed="false">{{ heartIcon() }}</button>
 </div>
 {% endmacro %}
 
-{# Phone | Desktop switch. Every copy on a page shares one state (the
-   data-device attribute on <html>, saved in localStorage), so they all
-   stay in sync. CSS marks the active button before any script runs. #}
 {% macro deviceSwitch(extraClass="") %}
 <div class="format-tabs device-switch {{ extraClass }}" role="group" aria-label="Wallpaper format">
   <button type="button" class="format-tab" data-device-set="mobile" aria-pressed="false">Phone</button>
@@ -49,7 +37,6 @@
 </div>
 {% endmacro %}
 
-{# Trending cards are the same card, so the look stays identical. #}
 {% macro trendingCard(w, loading="lazy") %}
 {{ wallpaperCard(w, "", loading) }}
 {% endmacro %}

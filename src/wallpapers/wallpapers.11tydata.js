@@ -4,36 +4,80 @@ const matter = require("gray-matter");
 const { toWebpThumbnail, toWebpDisplayImage, toJpegSocialImage } = require("../_11ty/image-helpers.js");
 const { plainText } = require("../_11ty/text-helpers.js");
 const { readImageMeta } = require("../_11ty/image-meta.js");
+const { buildWallpaperVariants } = require("../_11ty/variant-helpers.js");
+
+function resolveExistingSource(imageWebPath) {
+  if (!imageWebPath) return null;
+  const rel = String(imageWebPath).replace(/^\/+/, "");
+  const full = path.join("src", rel);
+  return fs.existsSync(full) ? full : null;
+}
+
+function isDraftWallpaper(data) {
+  return Boolean(data && (data.draft === true || data.status === "draft"));
+}
 
 module.exports = {
   layout: "wallpaper.njk",
-  permalink: "/wallpaper/{{ page.fileSlug }}/index.html",
+
+  permalink: (data) =>
+    isDraftWallpaper(data) ? false : `/wallpaper/${data.page.fileSlug}/index.html`,
 
   eleventyComputed: {
+    eleventyExcludeFromCollections: (data) => isDraftWallpaper(data),
+
+    // True only when the referenced original file actually exists on disk.
+    imageAvailable: (data) => Boolean(resolveExistingSource(data.image)),
+
     // Width, height, file size, format, and resolution label, read from the
-    // uploaded image at build time. null if there's no image yet, so every
-    // template checks for it before showing these values.
+    // uploaded image at build time. null if there's no image on disk yet.
     imageMeta: async (data) => {
-      if (!data.image) return null;
+      const srcPath = resolveExistingSource(data.image);
+      if (!srcPath) {
+        if (data.image) console.warn(`[imageMeta] Missing source file for ${data.page.fileSlug}: ${data.image}`);
+        return null;
+      }
       try {
-        return await readImageMeta(path.join("src", data.image));
+        return await readImageMeta(srcPath);
       } catch (err) {
         console.warn(`[imageMeta] Could not read ${data.image}: ${err.message}`);
         return null;
       }
     },
 
-    // Alt text for the main image. Most older wallpapers were saved before
-    // the CMS required an alt field, so the title is the fallback — it still
-    // names what the image shows, rather than leaving the alt attribute empty.
+    // Build and cache the three downloadable resolution tiers (Screen Optimised,
+    // QHD / 2K, Ultra HD / 4K) while preserving the original file untouched.
+    variants: async (data) => {
+      const srcPath = resolveExistingSource(data.image);
+      if (!srcPath) return null;
+      try {
+        const meta = await readImageMeta(srcPath);
+        return await buildWallpaperVariants({
+          slug: data.page.fileSlug,
+          imageWebPath: data.image,
+          upscaledWebPath: data.upscaledImage || null,
+          origMeta: meta,
+        });
+      } catch (err) {
+        console.warn(`[variants] Could not build variants for ${data.page.fileSlug}: ${err.message}`);
+        return null;
+      }
+    },
+
+    // Alt text for the main image.
     imageAlt: (data) => data.imageAlt || data.title,
 
-    // The image shown on screen (hero and detail preview): a 1920px WebP built
-    // from the upload. The download button still links to the original file.
+    // Compressed 1920px WebP for on-screen preview (hero and detail stage).
+    // Uses GitHub-stored preview when available, otherwise generates via eleventy-img.
     displayImage: async (data) => {
-      if (!data.image) return null;
+      const slug = data.page && data.page.fileSlug;
+      if (slug && resolveExistingSource(`/assets/previews/${slug}-display.webp`)) {
+        return `/assets/previews/${slug}-display.webp`;
+      }
+      const srcPath = resolveExistingSource(data.image);
+      if (!srcPath) return null;
       try {
-        return await toWebpDisplayImage(path.join("src", data.image));
+        return await toWebpDisplayImage(srcPath);
       } catch (err) {
         console.warn(`[displayImage] Falling back to original for ${data.image}: ${err.message}`);
         return data.image;
@@ -54,13 +98,8 @@ module.exports = {
       ];
     },
 
-    // <title>/og:title override — the on-page H1 always stays the plain
-    // "title" field; this only affects what search/social show.
     seoTitle: (data) => (data.seo && data.seo.title) || data.title,
 
-    // Meta description — CMS override, else auto-generated from this
-    // wallpaper's own write-up (re-read directly since eleventyComputed
-    // doesn't have access to the rendered markdown body).
     metaDescription: (data) => {
       if (data.seo && data.seo.description) return data.seo.description;
       try {
@@ -72,35 +111,32 @@ module.exports = {
       }
     },
 
-    // The image every grid card (homepage, category pages, related
-    // wallpapers, search results) actually loads. A manual CMS "thumbnail"
-    // always wins, used exactly as uploaded. Otherwise the full "image" —
-    // which can be several MB straight out of the CMS — is auto-compressed
-    // once at build time into a small WebP, cached on this wallpaper's own
-    // data so every place it's referenced reuses the same result instead
-    // of reprocessing. wallpaper.njk's big preview and Download button
-    // always link to the original "image" field directly, never this one.
+    // Compressed 480px WebP thumbnail for grid cards. Uses GitHub-stored thumbnail if present.
     cardImage: async (data) => {
-      if (data.thumbnail) return data.thumbnail;
-      if (!data.image) return null;
+      if (data.thumbnail && resolveExistingSource(data.thumbnail)) return data.thumbnail;
+      const slug = data.page && data.page.fileSlug;
+      if (slug && resolveExistingSource(`/assets/previews/${slug}-thumb.webp`)) {
+        return `/assets/previews/${slug}-thumb.webp`;
+      }
+      const srcPath = resolveExistingSource(data.image);
+      if (!srcPath) return null;
       try {
-        return await toWebpThumbnail(path.join("src", data.image));
+        return await toWebpThumbnail(srcPath);
       } catch (err) {
         console.warn(`[cardImage] Falling back to full image for ${data.image}: ${err.message}`);
         return data.image;
       }
     },
 
-    // og:image / twitter:image — CMS override, else this wallpaper's own
-    // image normalized to a JPEG (never WebP/SVG, which social platforms
-    // don't reliably render), else the sitewide default.
+    // og:image / twitter:image — normalized 1200px JPEG or sitewide default.
     ogImage: async (data) => {
-      const source = (data.seo && data.seo.ogImage) || data.image;
-      if (!source) return data.defaultOgImage;
+      const candidate = (data.seo && data.seo.ogImage) || data.image;
+      const srcPath = resolveExistingSource(candidate);
+      if (!srcPath) return data.defaultOgImage;
       try {
-        return await toJpegSocialImage(path.join("src", source));
+        return await toJpegSocialImage(srcPath);
       } catch (err) {
-        console.warn(`[ogImage] Falling back to default share image for ${source}: ${err.message}`);
+        console.warn(`[ogImage] Falling back to default share image for ${candidate}: ${err.message}`);
         return data.defaultOgImage;
       }
     },

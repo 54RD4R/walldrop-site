@@ -1,7 +1,8 @@
+const fs = require("fs");
+const path = require("path");
 const { plainText } = require("./src/_11ty/text-helpers.js");
 const pluginRss = require("@11ty/eleventy-plugin-rss");
 const markdownIt = require("markdown-it");
-const categoriesData = require("./src/_data/categories.json");
 
 // Pipe tables typed into the CMS come back escaped: every row starts with
 // "\|", rows are separated by blank lines, and there's no "|---|" header
@@ -62,6 +63,8 @@ module.exports = function (eleventyConfig) {
   // ============ Passthrough copy — static files ship to _site untouched ============
   eleventyConfig.addPassthroughCopy("src/style.css");
   eleventyConfig.addPassthroughCopy("src/script.js");
+  eleventyConfig.addPassthroughCopy("src/manage.js");
+  eleventyConfig.addPassthroughCopy("src/realesrgan-worker.js");
   eleventyConfig.addPassthroughCopy("src/favicon.svg");
   eleventyConfig.addPassthroughCopy("src/assets");
   eleventyConfig.addPassthroughCopy("src/admin");
@@ -184,52 +187,46 @@ module.exports = function (eleventyConfig) {
   // every template a plain {% for %} loop instead of inline filtering logic.
 
   const byNewestFirst = (a, b) => b.date - a.date;
+  const isPublished = (item) => !(item.data.draft === true || item.data.status === "draft");
 
   eleventyConfig.addCollection("desktopWallpapers", (api) =>
     api
       .getFilteredByGlob("src/wallpapers/*.md")
-      .filter((item) => item.data.category === "desktop")
+      .filter((item) => isPublished(item) && item.data.category === "desktop")
       .sort(byNewestFirst)
   );
 
   eleventyConfig.addCollection("mobileWallpapers", (api) =>
     api
       .getFilteredByGlob("src/wallpapers/*.md")
-      .filter((item) => item.data.category === "mobile")
+      .filter((item) => isPublished(item) && item.data.category === "mobile")
       .sort(byNewestFirst)
   );
 
   eleventyConfig.addCollection("trendingDesktop", (api) =>
     api
       .getFilteredByGlob("src/wallpapers/*.md")
-      .filter((item) => item.data.category === "desktop" && item.data.trending)
+      .filter((item) => isPublished(item) && item.data.category === "desktop" && item.data.trending)
       .sort(byNewestFirst)
   );
 
   eleventyConfig.addCollection("trendingMobile", (api) =>
     api
       .getFilteredByGlob("src/wallpapers/*.md")
-      .filter((item) => item.data.category === "mobile" && item.data.trending)
+      .filter((item) => isPublished(item) && item.data.category === "mobile" && item.data.trending)
       .sort(byNewestFirst)
   );
 
   eleventyConfig.addCollection("allWallpapers", (api) =>
-    api.getFilteredByGlob("src/wallpapers/*.md").sort(byNewestFirst)
+    api.getFilteredByGlob("src/wallpapers/*.md").filter(isPublished).sort(byNewestFirst)
   );
 
-  // Homepage "Latest drops" — every wallpaper of that format, newest
-  // first, capped at 12 (a multiple of the desktop-tab grid's 4 columns,
-  // so the last row is never left half-empty). Deliberately does NOT
-  // exclude featured/trending items — those are independent flags and
-  // can freely overlap with "latest". (Kept as its own collection rather
-  // than reusing desktopWallpapers/mobileWallpapers directly just so the
-  // slice count lives in one place — no filtering differs between them.)
   const LATEST_DROPS_COUNT = 12;
 
   eleventyConfig.addCollection("latestDropsDesktop", (api) =>
     api
       .getFilteredByGlob("src/wallpapers/*.md")
-      .filter((item) => item.data.category === "desktop")
+      .filter((item) => isPublished(item) && item.data.category === "desktop")
       .sort(byNewestFirst)
       .slice(0, LATEST_DROPS_COUNT)
   );
@@ -237,7 +234,7 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addCollection("latestDropsMobile", (api) =>
     api
       .getFilteredByGlob("src/wallpapers/*.md")
-      .filter((item) => item.data.category === "mobile")
+      .filter((item) => isPublished(item) && item.data.category === "mobile")
       .sort(byNewestFirst)
       .slice(0, LATEST_DROPS_COUNT)
   );
@@ -252,7 +249,7 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addCollection("heroWallpapers", (api) =>
     api
       .getFilteredByGlob("src/wallpapers/*.md")
-      .filter((item) => item.data.category === "desktop" && item.data.featured && item.data.displayImage)
+      .filter((item) => isPublished(item) && item.data.category === "desktop" && item.data.featured && item.data.displayImage)
       .sort(byNewestFirst)
       .slice(0, 5)
   );
@@ -261,8 +258,16 @@ module.exports = function (eleventyConfig) {
   // Each carries its newest wallpaper as the cover image. The homepage shows
   // the top 8; /categories/ shows all of them.
   eleventyConfig.addCollection("occupiedCategoryCards", (api) => {
+    let categoriesData = { desktop: [], mobile: [] };
+    try {
+      categoriesData = JSON.parse(
+        fs.readFileSync(path.join(__dirname, "src", "_data", "categories.json"), "utf8")
+      );
+    } catch {
+      categoriesData = require("./src/_data/categories.json");
+    }
     const groups = new Map();
-    for (const w of api.getFilteredByGlob("src/wallpapers/*.md").sort(byNewestFirst)) {
+    for (const w of api.getFilteredByGlob("src/wallpapers/*.md").filter(isPublished).sort(byNewestFirst)) {
       const key = `${w.data.category}/${w.data.subcategory}`;
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(w);
@@ -293,22 +298,31 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addCollection("wallpaperIndex", (api) =>
     api
       .getFilteredByGlob("src/wallpapers/*.md")
+      .filter(isPublished)
       .sort(byNewestFirst)
-      .map((item) => ({
-        slug: item.fileSlug,
-        title: item.data.title,
-        category: item.data.category,
-        subcategory: item.data.subcategory,
-        tags: (item.data.tags || []).map((t) => String(t).trim().toLowerCase()),
-        dominantColor: item.data.imageMeta ? item.data.imageMeta.dominantColor : null,
-        url: item.url,
-        image: item.data.image || null,
-        imageAlt: item.data.imageAlt || "",
-        thumbnail: item.data.cardImage || null,
-        gradientClass: item.data.gradientClass || null,
-        resolution: item.data.imageMeta ? item.data.imageMeta.dimensions : "",
-        label: item.data.imageMeta ? item.data.imageMeta.label : "",
-      }))
+      .map((item) => {
+        const v = item.data.variants;
+        const label = v ? v.effectiveLabel : (item.data.imageMeta ? item.data.imageMeta.label : "");
+        const resolution = v ? v.effectiveDimensions : (item.data.imageMeta ? item.data.imageMeta.dimensions : "");
+        return {
+          slug: item.fileSlug,
+          title: item.data.title,
+          category: item.data.category,
+          subcategory: item.data.subcategory,
+          tags: (item.data.tags || []).map((t) => String(t).trim().toLowerCase()),
+          dominantColor: item.data.imageMeta ? item.data.imageMeta.dominantColor : null,
+          url: item.url,
+          image: item.data.imageAvailable ? (item.data.image || null) : null,
+          imageAlt: item.data.imageAlt || "",
+          thumbnail: item.data.cardImage || null,
+          gradientClass: item.data.gradientClass || null,
+          resolution,
+          label,
+          has4k: Boolean(v && v.uhd && v.uhd.available),
+          isAiUpscaled: Boolean(v && v.hasAiUpscale),
+          date: item.date ? new Date(item.date).toISOString().split("T")[0] : "",
+        };
+      })
   );
 
   // Flat, plain-object index consumed by /search-index.json — the data
@@ -317,21 +331,30 @@ module.exports = function (eleventyConfig) {
   eleventyConfig.addCollection("searchIndex", (api) => {
     const wallpapers = api
       .getFilteredByGlob("src/wallpapers/*.md")
+      .filter(isPublished)
       .sort(byNewestFirst)
-      .map((item) => ({
-        type: "wallpaper",
-        title: item.data.title,
-        category: item.data.category,
-        subcategory: item.data.subcategory,
-        tags: item.data.tags || [],
-        url: item.url,
-        image: item.data.image || null,
-        imageAlt: item.data.imageAlt || "",
-        thumbnail: item.data.cardImage || null,
-        gradientClass: item.data.gradientClass || null,
-        resolution: item.data.imageMeta ? item.data.imageMeta.dimensions : "",
-        label: item.data.imageMeta ? item.data.imageMeta.label : "",
-      }));
+      .map((item) => {
+        const v = item.data.variants;
+        const label = v ? v.effectiveLabel : (item.data.imageMeta ? item.data.imageMeta.label : "");
+        const resolution = v ? v.effectiveDimensions : (item.data.imageMeta ? item.data.imageMeta.dimensions : "");
+        return {
+          type: "wallpaper",
+          slug: item.fileSlug,
+          title: item.data.title,
+          category: item.data.category,
+          subcategory: item.data.subcategory,
+          tags: item.data.tags || [],
+          url: item.url,
+          image: item.data.imageAvailable ? (item.data.image || null) : null,
+          imageAlt: item.data.imageAlt || "",
+          thumbnail: item.data.cardImage || null,
+          gradientClass: item.data.gradientClass || null,
+          resolution,
+          label,
+          has4k: Boolean(v && v.uhd && v.uhd.available),
+          isAiUpscaled: Boolean(v && v.hasAiUpscale),
+        };
+      });
 
     const articles = api
       .getFilteredByGlob("src/articles/*.md")

@@ -1,0 +1,580 @@
+---
+layout: base.njk
+title: Admin Studio
+permalink: /manage/index.html
+noindex: true
+eleventyExcludeFromCollections: true
+---
+
+<section class="page-intro-section">
+  <div class="section-inner">
+    <div class="admin-header-row">
+      <div>
+        <p class="eyebrow">Operations Console</p>
+        <h1 class="page-title">Admin Studio</h1>
+        <p class="page-desc">Manage wallpapers, 3-resolution variants, real AI 4K upscaling, articles, SEO overrides, settings, and asset health. <a href="/admin/" class="admin-inline-link">Open Decap CMS &rarr;</a></p>
+      </div>
+      <div class="admin-header-actions">
+        <button type="button" class="btn admin-btn-ghost" id="admin-bulk-btn" hidden>+ Bulk Upload</button>
+        <button type="button" class="btn btn-primary" id="admin-new-btn" hidden>+ Upload Wallpaper</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 12px;">
+  <div class="section-inner">
+
+    <!-- Status Strip -->
+    <div class="admin-status-grid">
+      <div class="admin-card" id="admin-ai-card">
+        <div class="admin-card-head">
+          <h3>Real-ESRGAN AI Upscaler (Browser)</h3>
+          <span class="admin-badge" id="ai-status-badge">Checking</span>
+        </div>
+        <div class="admin-gh-row" style="margin-bottom: 6px;">
+          <select id="ai-model-select" class="admin-input" aria-label="Real-ESRGAN model">
+            <option value="realesr-general-x4v3">Real-ESRGAN General x4v3 (4.6 MB)</option>
+            <option value="realesrgan-x4plus-anime">Real-ESRGAN Anime 6B (8.6 MB)</option>
+            <option value="realesrgan-x4plus">Real-ESRGAN x4plus (32.2 MB)</option>
+          </select>
+          <select id="ai-backend-select" class="admin-input" aria-label="Compute backend" style="flex: 0 1 190px;">
+            <option value="auto">Auto (WebGPU &rarr; WASM)</option>
+            <option value="webgpu">WebGPU Only</option>
+            <option value="wasm">WASM CPU Fallback</option>
+          </select>
+        </div>
+        <p class="admin-card-sub" id="ai-status-desc">Detecting WebGPU &amp; ONNX Runtime Web support...</p>
+        <p class="admin-card-sub" id="storage-status-desc"></p>
+      </div>
+
+      <div class="admin-card">
+        <div class="admin-card-head">
+          <h3>GitHub Repository Sync</h3>
+          <span class="admin-badge" id="gh-status-badge">Workspace mode</span>
+        </div>
+        <div class="admin-gh-row">
+          <input type="text" id="gh-repo-input" class="admin-input" value="54RD4R/walldrop-site" placeholder="owner/repo" aria-label="GitHub repository">
+          <input type="password" id="gh-token-input" class="admin-input" placeholder="GitHub Token (session only)" aria-label="GitHub token">
+          <button type="button" class="btn admin-btn-ghost" id="gh-connect-btn">Connect</button>
+        </div>
+        <p class="admin-card-sub" id="gh-status-desc">Git Data API storage (max 50 MB/file, SHA-1 deduplicated). Connect a GitHub token (kept in memory) to push originals, previews, variants &amp; metadata.</p>
+      </div>
+    </div>
+
+    <!-- Admin Secret Gate -->
+    <div class="admin-card admin-auth-gate" id="admin-secret-card" hidden>
+      <div class="admin-card-head">
+        <h3 id="admin-auth-title">Admin Authentication Required</h3>
+        <span class="admin-badge is-warn" id="admin-auth-badge">Locked</span>
+      </div>
+      <p class="admin-card-sub" id="admin-auth-desc" style="margin-bottom: 12px;">Enter your server admin secret to unlock content management, bulk uploads, and GitHub sync. Session credentials stay in memory only.</p>
+      <form id="admin-login-form" class="admin-gh-row">
+        <input type="password" id="admin-secret-input" class="admin-input" placeholder="Enter ADMIN_SECRET" aria-label="Admin secret" autocomplete="current-password" required>
+        <button type="submit" class="btn btn-primary" id="admin-secret-btn">Unlock Admin Studio</button>
+      </form>
+    </div>
+
+    <div class="admin-toast" id="admin-toast" hidden role="status" aria-live="polite"></div>
+
+    <!-- Live Browser Real-ESRGAN Job Progress / Cancel / Fallback Panel -->
+    <div class="admin-card admin-ai-job" id="ai-job-panel" hidden>
+      <div class="admin-card-head">
+        <div>
+          <strong id="ai-job-title">Running Real-ESRGAN...</strong>
+          <p class="admin-card-sub admin-tabular" id="ai-job-status">Preparing...</p>
+        </div>
+        <div class="admin-variant-actions">
+          <button type="button" class="btn admin-btn-ghost" id="ai-retry-wasm-btn" hidden>Retry with WASM Fallback</button>
+          <button type="button" class="btn admin-btn-ghost" id="ai-retry-btn" hidden>Retry</button>
+          <button type="button" class="btn admin-btn-danger" id="ai-cancel-btn">Cancel</button>
+          <button type="button" class="btn admin-btn-ghost" id="ai-dismiss-btn" hidden>Dismiss</button>
+        </div>
+      </div>
+      <div class="admin-progress-track">
+        <div class="admin-progress-fill" id="ai-job-fill" style="width: 0%;"></div>
+      </div>
+    </div>
+
+    <!-- Main Workspace (hidden until authenticated when ADMIN_SECRET is set) -->
+    <div id="admin-workspace" hidden>
+
+      <!-- Workspace Tabs -->
+      <div class="admin-tabs-bar" role="tablist" aria-label="Admin sections">
+        <button type="button" class="admin-tab is-active" role="tab" aria-selected="true" data-admin-tab="wallpapers">Wallpapers</button>
+        <button type="button" class="admin-tab" role="tab" aria-selected="false" data-admin-tab="articles">Articles &amp; Guides</button>
+        <button type="button" class="admin-tab" role="tab" aria-selected="false" data-admin-tab="settings">Settings &amp; Categories</button>
+        <button type="button" class="admin-tab" role="tab" aria-selected="false" data-admin-tab="assets">Assets &amp; Health</button>
+      </div>
+
+      <!-- ================= TAB 1: WALLPAPERS ================= -->
+      <div class="admin-panel" id="tab-wallpapers" data-tab-panel="wallpapers">
+
+        <!-- Wallpaper Create / Edit Drawer -->
+        <div class="admin-editor-panel" id="admin-editor-panel" hidden>
+          <div class="admin-editor-head">
+            <h2 id="editor-heading">Upload Wallpaper</h2>
+            <button type="button" class="btn admin-btn-ghost" id="editor-close-btn">Close</button>
+          </div>
+
+          <form id="admin-wallpaper-form" class="admin-form">
+            <input type="hidden" id="edit-mode" value="create">
+            <input type="hidden" id="edit-slug-orig" value="">
+
+            <!-- Drag-and-Drop Image Upload + Live Dimension Preview -->
+            <div class="admin-dropzone" id="wp-dropzone" tabindex="0" role="button" aria-label="Drop wallpaper image here or click to browse">
+              <input type="file" id="f-image-file" class="admin-dropzone-input" accept="image/png,image/jpeg,image/webp,image/avif">
+              <div class="admin-dropzone-preview" id="wp-dropzone-preview" hidden>
+                <img id="wp-preview-img" src="" alt="Selected wallpaper preview">
+              </div>
+              <div class="admin-dropzone-copy">
+                <strong id="wp-drop-title">Drop full-resolution wallpaper here, or click to select</strong>
+                <span id="wp-drop-meta" class="admin-tabular">Supports PNG, JPG, WebP, or AVIF up to 50 MB (warns &gt;25 MB). Originals are preserved untouched.</span>
+                <span id="f-current-image" class="admin-hint"></span>
+              </div>
+            </div>
+
+            <div class="admin-form-grid">
+              <div class="form-group">
+                <label for="f-title">Title</label>
+                <input type="text" id="f-title" required placeholder="e.g. Obsidian Skyline">
+              </div>
+              <div class="form-group">
+                <label for="f-slug">Slug (URL filename)</label>
+                <input type="text" id="f-slug" required placeholder="e.g. obsidian-skyline">
+              </div>
+              <div class="form-group">
+                <label for="f-category">Format</label>
+                <select id="f-category">
+                  <option value="desktop">Desktop (Landscape 16:9)</option>
+                  <option value="mobile">Mobile (Portrait 9:16)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="f-subcategory">Subcategory</label>
+                <select id="f-subcategory"></select>
+              </div>
+            </div>
+
+            <div class="admin-form-grid">
+              <div class="form-group">
+                <label for="f-status">Visibility Status</label>
+                <select id="f-status">
+                  <option value="published">Published (Live on site)</option>
+                  <option value="draft">Draft (Hidden from public)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="f-tags">Tags (comma separated)</label>
+                <input type="text" id="f-tags" placeholder="4K, Dark, Minimal, Neon">
+              </div>
+              <div class="form-group">
+                <label for="f-alt">Alt Text (SEO &amp; accessibility)</label>
+                <input type="text" id="f-alt" required placeholder="Describe what appears in the wallpaper">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="f-body">Description (Markdown)</label>
+              <textarea id="f-body" rows="4" placeholder="Describe the visual mood, palette, and ideal screen setup..."></textarea>
+            </div>
+
+            <details class="admin-seo-details" id="wp-seo-details">
+              <summary>SEO &amp; Social Share Overrides (optional)</summary>
+              <div class="admin-seo-fields">
+                <div class="admin-form-grid">
+                  <div class="form-group">
+                    <label for="f-seo-title">SEO Title Override</label>
+                    <input type="text" id="f-seo-title" placeholder="Leave blank to use main title">
+                  </div>
+                  <div class="form-group">
+                    <label for="f-seo-og-file">Social Share Image (og:image upload or path)</label>
+                    <input type="file" id="f-seo-og-file" accept="image/png,image/jpeg,image/webp">
+                    <input type="text" id="f-seo-og-path" placeholder="/assets/wallpapers/custom-social.jpg" style="margin-top: 6px;">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="f-seo-desc">Meta Description Override</label>
+                  <textarea id="f-seo-desc" rows="2" placeholder="Leave blank to auto-generate from description"></textarea>
+                </div>
+              </div>
+            </details>
+
+            <div class="admin-checkbox-row">
+              <label class="admin-check"><input type="checkbox" id="f-featured"> Featured in Hero</label>
+              <label class="admin-check"><input type="checkbox" id="f-trending"> Trending Now</label>
+              <label class="admin-check"><input type="checkbox" id="f-auto-upscale" checked> Auto-run browser Real-ESRGAN 4K if &lt; 3840px</label>
+              <label class="admin-check"><input type="checkbox" id="f-sync-github"> Push original, variants &amp; metadata to GitHub on save</label>
+            </div>
+
+            <div class="admin-variants-box" id="editor-variants-box" hidden>
+              <div class="admin-card-head">
+                <h4>Generated Variants &amp; AI 4K Master</h4>
+                <div class="admin-variant-actions">
+                  <button type="button" class="btn admin-btn-ghost" id="editor-refresh-variants-btn">Refresh Variants</button>
+                  <button type="button" class="btn btn-primary" id="editor-upscale-btn">AI Upscale to 4K</button>
+                </div>
+              </div>
+              <div class="admin-variants-grid" id="editor-variants-grid"></div>
+            </div>
+
+            <div class="admin-form-actions">
+              <button type="submit" class="btn btn-primary btn-large" id="editor-save-btn">Save &amp; Build Variants</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Bulk Wallpaper Upload Drawer -->
+        <div class="admin-editor-panel" id="admin-bulk-panel" hidden>
+          <div class="admin-editor-head">
+            <h2>Bulk Wallpaper Upload (Single Atomic GitHub Commit)</h2>
+            <button type="button" class="btn admin-btn-ghost" id="bulk-close-btn">Close</button>
+          </div>
+
+          <form id="admin-bulk-form" class="admin-form">
+            <div class="admin-dropzone" id="bulk-dropzone" tabindex="0" role="button" aria-label="Drop multiple wallpapers or click to select">
+              <input type="file" id="bulk-files-input" class="admin-dropzone-input" accept="image/png,image/jpeg,image/webp,image/avif" multiple>
+              <div class="admin-dropzone-copy">
+                <strong id="bulk-drop-title">Drop up to 30 wallpaper images here, or click to select</strong>
+                <span id="bulk-drop-meta" class="admin-tabular">Max 50 MB per file (warns &gt;25 MB). Duplicate files and unchanged blobs are automatically deduplicated.</span>
+              </div>
+            </div>
+
+            <div class="admin-bulk-queue" id="bulk-queue-list" hidden></div>
+
+            <div class="admin-form-grid">
+              <div class="form-group">
+                <label for="bulk-category">Format Rule</label>
+                <select id="bulk-category">
+                  <option value="auto">Auto-detect (Landscape &rarr; Desktop, Portrait &rarr; Mobile)</option>
+                  <option value="desktop">Force Desktop</option>
+                  <option value="mobile">Force Mobile</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="bulk-subcategory">Subcategory</label>
+                <select id="bulk-subcategory">
+                  <option value="">Auto by resolution / format</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="bulk-status">Initial Status</label>
+                <select id="bulk-status">
+                  <option value="published">Published (Live immediately)</option>
+                  <option value="draft">Draft (Review before publishing)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="bulk-tags">Shared Tags (comma separated)</label>
+                <input type="text" id="bulk-tags" placeholder="4K, Wallpaper, Drop">
+              </div>
+            </div>
+
+            <div class="admin-checkbox-row">
+              <label class="admin-check"><input type="checkbox" id="bulk-featured"> Mark Featured</label>
+              <label class="admin-check"><input type="checkbox" id="bulk-trending"> Mark Trending</label>
+              <label class="admin-check"><input type="checkbox" id="bulk-sync-github"> Push all uploaded files to GitHub in one batch</label>
+            </div>
+
+            <div class="admin-batch-progress" id="bulk-upload-progress" hidden>
+              <span class="admin-tabular" id="bulk-progress-text">Uploading...</span>
+              <div class="admin-progress-track"><div class="admin-progress-fill" id="bulk-progress-fill" style="width: 0%;"></div></div>
+            </div>
+
+            <div class="admin-form-actions">
+              <button type="submit" class="btn btn-primary btn-large" id="bulk-submit-btn">Upload &amp; Build Bulk Batch</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Library Filter & Batch Toolbar -->
+        <div class="filter-bar" style="margin-top: 20px;">
+          <div class="chip-row" id="admin-filter-chips">
+            <button type="button" class="chip is-active" data-admin-filter="all">All</button>
+            <button type="button" class="chip" data-admin-filter="desktop">Desktop</button>
+            <button type="button" class="chip" data-admin-filter="mobile">Mobile</button>
+            <button type="button" class="chip" data-admin-filter="draft">Drafts</button>
+            <button type="button" class="chip" data-admin-filter="needs-upscale">Needs AI 4K</button>
+            <button type="button" class="chip" data-admin-filter="ai-upscaled">AI Upscaled</button>
+            <button type="button" class="chip" data-admin-filter="missing">Missing Image</button>
+          </div>
+          <div class="admin-toolbar-right">
+            <button type="button" class="btn admin-btn-ghost" id="batch-select-sub4k-btn">Select All Sub-4K</button>
+            <input type="search" id="admin-search" class="admin-input admin-search-input" placeholder="Filter wallpapers...">
+          </div>
+        </div>
+
+        <!-- Batch Operations Bar -->
+        <div class="admin-batch-bar" id="admin-batch-bar" hidden>
+          <div class="admin-batch-left">
+            <label class="admin-check"><input type="checkbox" id="batch-select-all"> <span class="admin-tabular" id="batch-count-label">0 selected</span></label>
+          </div>
+          <div class="admin-batch-actions">
+            <button type="button" class="btn btn-primary" id="batch-upscale-btn">AI Upscale Selected</button>
+            <button type="button" class="btn admin-btn-ghost" id="batch-refresh-btn">Refresh Variants</button>
+            <button type="button" class="btn admin-btn-ghost" id="batch-featured-btn">Mark Featured</button>
+            <button type="button" class="btn admin-btn-ghost" id="batch-trending-btn">Mark Trending</button>
+            <button type="button" class="btn admin-btn-ghost" id="batch-publish-btn">Publish</button>
+            <button type="button" class="btn admin-btn-ghost" id="batch-draft-btn">Move to Drafts</button>
+            <button type="button" class="btn admin-btn-ghost" id="batch-sync-btn">Push to GitHub</button>
+            <button type="button" class="btn admin-btn-ghost" id="batch-clear-btn">Clear</button>
+          </div>
+          <div class="admin-batch-progress" id="batch-progress" hidden>
+            <span class="admin-tabular" id="batch-progress-text">Processing...</span>
+            <div class="admin-progress-track"><div class="admin-progress-fill" id="batch-progress-fill" style="width: 0%;"></div></div>
+          </div>
+        </div>
+
+        <!-- Library List -->
+        <div class="admin-list" id="admin-list">
+          <p class="page-desc">Loading wallpaper library...</p>
+        </div>
+      </div>
+
+      <!-- ================= TAB 2: ARTICLES & GUIDES ================= -->
+      <div class="admin-panel" id="tab-articles" data-tab-panel="articles" hidden>
+        <div class="admin-sub-header">
+          <div>
+            <h2>Articles &amp; Guides</h2>
+            <p class="admin-card-sub">Create and update Markdown guides published at <code>/article/&lt;slug&gt;/</code>.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="article-new-btn">+ New Article</button>
+        </div>
+
+        <div class="admin-editor-panel" id="article-editor-panel" hidden>
+          <div class="admin-editor-head">
+            <h2 id="article-editor-heading">New Article</h2>
+            <button type="button" class="btn admin-btn-ghost" id="article-close-btn">Close</button>
+          </div>
+
+          <form id="admin-article-form" class="admin-form">
+            <input type="hidden" id="art-mode" value="create">
+            <input type="hidden" id="art-orig-fileslug" value="">
+
+            <div class="admin-dropzone" id="art-dropzone" tabindex="0" role="button" aria-label="Drop featured article image or click to browse">
+              <input type="file" id="art-image-file" class="admin-dropzone-input" accept="image/png,image/jpeg,image/webp,image/avif">
+              <div class="admin-dropzone-preview" id="art-dropzone-preview" hidden>
+                <img id="art-preview-img" src="" alt="Article featured image preview">
+              </div>
+              <div class="admin-dropzone-copy">
+                <strong id="art-drop-title">Drop featured article image (optional), or click to select</strong>
+                <span id="art-drop-meta" class="admin-tabular">Used for the guide header, card thumbnail, and social card fallback.</span>
+                <span id="art-current-image" class="admin-hint"></span>
+              </div>
+            </div>
+
+            <div class="admin-form-grid">
+              <div class="form-group">
+                <label for="art-title">Title</label>
+                <input type="text" id="art-title" required placeholder="e.g. Best Ultrawide Monitor Setups">
+              </div>
+              <div class="form-group">
+                <label for="art-slug">Slug</label>
+                <input type="text" id="art-slug" required placeholder="e.g. best-ultrawide-setups">
+              </div>
+              <div class="form-group">
+                <label for="art-category">Category</label>
+                <select id="art-category">
+                  <option value="Guides">Guides</option>
+                  <option value="Trends">Trends</option>
+                  <option value="Tips">Tips</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="art-format">Related Wallpaper Format</label>
+                <select id="art-format">
+                  <option value="">General (All formats)</option>
+                  <option value="desktop">Desktop</option>
+                  <option value="mobile">Mobile</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="art-author">Author</label>
+                <input type="text" id="art-author" value="Saad Jutt">
+              </div>
+              <div class="form-group">
+                <label for="art-readtime">Read Time</label>
+                <input type="text" id="art-readtime" value="5 min read" placeholder="5 min read">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="art-alt">Featured Image Alt Text</label>
+              <input type="text" id="art-alt" required placeholder="Describe the featured image">
+            </div>
+
+            <div class="form-group">
+              <label for="art-excerpt">Excerpt (shown on article cards)</label>
+              <textarea id="art-excerpt" rows="2" placeholder="Concise summary for cards and meta fallback..."></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="art-body">Article Body (Markdown)</label>
+              <textarea id="art-body" rows="8" placeholder="Write the full guide in Markdown..."></textarea>
+            </div>
+
+            <details class="admin-seo-details">
+              <summary>SEO &amp; Social Share Overrides (optional)</summary>
+              <div class="admin-seo-fields">
+                <div class="admin-form-grid">
+                  <div class="form-group">
+                    <label for="art-seo-title">SEO Title Override</label>
+                    <input type="text" id="art-seo-title" placeholder="Leave blank to use article title">
+                  </div>
+                  <div class="form-group">
+                    <label for="art-seo-og-file">Social Share Image (og:image upload or path)</label>
+                    <input type="file" id="art-seo-og-file" accept="image/png,image/jpeg,image/webp">
+                    <input type="text" id="art-seo-og-path" placeholder="/assets/wallpapers/article-social.jpg" style="margin-top: 6px;">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="art-seo-desc">Meta Description Override</label>
+                  <textarea id="art-seo-desc" rows="2" placeholder="Leave blank to use excerpt"></textarea>
+                </div>
+              </div>
+            </details>
+
+            <div class="admin-checkbox-row">
+              <label class="admin-check"><input type="checkbox" id="art-sync-github"> Push article commit to GitHub on save</label>
+            </div>
+
+            <div class="admin-form-actions">
+              <button type="submit" class="btn btn-primary btn-large" id="art-save-btn">Save &amp; Publish Article</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="admin-list" id="articles-list" style="margin-top: 18px;">
+          <p class="page-desc">Loading articles...</p>
+        </div>
+      </div>
+
+      <!-- ================= TAB 3: SETTINGS & CATEGORIES ================= -->
+      <div class="admin-panel" id="tab-settings" data-tab-panel="settings" hidden>
+        <form id="admin-settings-form" class="admin-form">
+          <div class="admin-sub-header">
+            <div>
+              <h2>Site Settings &amp; Categories</h2>
+              <p class="admin-card-sub">Edit global site branding, social links, feature toggles, and category descriptions.</p>
+            </div>
+            <div class="admin-toolbar-right">
+              <label class="admin-check"><input type="checkbox" id="set-sync-github"> Push JSON to GitHub</label>
+              <button type="submit" class="btn btn-primary" id="set-save-btn">Save &amp; Rebuild Site</button>
+            </div>
+          </div>
+
+          <div class="admin-settings-grid">
+            <div class="admin-card">
+              <h3 style="margin-bottom: 14px;">Brand &amp; Metadata</h3>
+              <div class="form-group">
+                <label for="set-title">Site Title</label>
+                <input type="text" id="set-title" required>
+              </div>
+              <div class="form-group">
+                <label for="set-tagline">Tagline</label>
+                <input type="text" id="set-tagline">
+              </div>
+              <div class="form-group">
+                <label for="set-desc">Default Meta Description</label>
+                <textarea id="set-desc" rows="3"></textarea>
+              </div>
+              <div class="admin-form-grid">
+                <div class="form-group">
+                  <label for="set-email">Contact Email</label>
+                  <input type="email" id="set-email">
+                </div>
+                <div class="form-group">
+                  <label for="set-operator">Operator Name</label>
+                  <input type="text" id="set-operator">
+                </div>
+              </div>
+            </div>
+
+            <div class="admin-card">
+              <h3 style="margin-bottom: 14px;">Social &amp; Features</h3>
+              <div class="form-group">
+                <label for="set-twitter">Twitter / X URL</label>
+                <input type="url" id="set-twitter" placeholder="https://x.com/...">
+              </div>
+              <div class="form-group">
+                <label for="set-instagram">Instagram URL</label>
+                <input type="url" id="set-instagram" placeholder="https://instagram.com/...">
+              </div>
+              <div class="form-group">
+                <label for="set-pinterest">Pinterest URL</label>
+                <input type="url" id="set-pinterest" placeholder="https://pin.it/...">
+              </div>
+              <div class="form-group">
+                <label for="set-jurisdiction">Legal Jurisdiction</label>
+                <input type="text" id="set-jurisdiction">
+              </div>
+              <label class="admin-check" style="margin-top: 10px;">
+                <input type="checkbox" id="set-newsletter"> Show Homepage Newsletter Signup Band
+              </label>
+            </div>
+          </div>
+
+          <div class="admin-card" style="margin-top: 18px;">
+            <div class="admin-card-head">
+              <h3>Desktop Categories</h3>
+              <button type="button" class="btn admin-btn-ghost" data-add-cat="desktop">+ Add Desktop Category</button>
+            </div>
+            <div class="admin-cat-editor-list" id="cat-list-desktop"></div>
+          </div>
+
+          <div class="admin-card" style="margin-top: 18px;">
+            <div class="admin-card-head">
+              <h3>Mobile Categories</h3>
+              <button type="button" class="btn admin-btn-ghost" data-add-cat="mobile">+ Add Mobile Category</button>
+            </div>
+            <div class="admin-cat-editor-list" id="cat-list-mobile"></div>
+          </div>
+        </form>
+      </div>
+
+      <!-- ================= TAB 4: ASSETS & HEALTH ================= -->
+      <div class="admin-panel" id="tab-assets" data-tab-panel="assets" hidden>
+        <div class="admin-sub-header">
+          <div>
+            <h2>Assets &amp; Health Diagnostics</h2>
+            <p class="admin-card-sub">Repair broken image links, remove unreferenced asset files, and inspect the variant download cache.</p>
+          </div>
+          <div class="admin-toolbar-right">
+            <button type="button" class="btn admin-btn-ghost" id="assets-refresh-btn">Re-scan Library</button>
+            <button type="button" class="btn btn-primary" id="assets-rebuild-cache-btn">Rebuild Variant Cache</button>
+          </div>
+        </div>
+
+        <div class="admin-kpi-grid" id="assets-kpi-grid">
+          <div class="admin-kpi-card"><span class="admin-kpi-label">Tracked Assets</span><strong class="admin-kpi-val admin-tabular" id="kpi-total-assets">—</strong></div>
+          <div class="admin-kpi-card"><span class="admin-kpi-label">Missing Source Files</span><strong class="admin-kpi-val admin-tabular" id="kpi-missing-count">—</strong></div>
+          <div class="admin-kpi-card"><span class="admin-kpi-label">Unreferenced Assets</span><strong class="admin-kpi-val admin-tabular" id="kpi-orphan-count">—</strong></div>
+          <div class="admin-kpi-card"><span class="admin-kpi-label">Derived Download Cache</span><strong class="admin-kpi-val admin-tabular" id="kpi-cache-size">—</strong></div>
+        </div>
+
+        <div class="admin-card" style="margin-top: 18px;">
+          <div class="admin-card-head">
+            <h3>Missing Source Files</h3>
+            <span class="admin-badge" id="missing-badge">Checking</span>
+          </div>
+          <div id="missing-assets-list" class="admin-list"></div>
+        </div>
+
+        <div class="admin-card" style="margin-top: 18px;">
+          <div class="admin-card-head">
+            <h3>Unreferenced Asset Files</h3>
+            <label class="admin-check"><input type="checkbox" id="orphan-sync-github"> Also delete from GitHub</label>
+          </div>
+          <p class="admin-card-sub" style="margin-bottom: 12px;">Files below are not linked by any wallpaper, thumbnail, upscaled master, article, or SEO override.</p>
+          <div id="orphan-assets-list" class="admin-list"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<script>
+  window.__WALLDROP_CATEGORIES__ = {{ categories | jsonify | safe }};
+</script>
+<script src="/manage.js?v={{ buildId }}"></script>

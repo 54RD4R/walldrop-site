@@ -57,11 +57,18 @@
           <button class="chip{{ ' is-active' if loop.first }}" data-chip="{{ chip | lower }}">{{ chip }}</button>
           {% endfor %}
         </div>
-        <select class="sort-select" id="sort-select">
-          <option value="latest">Latest</option>
-          <option value="oldest">Oldest first</option>
-          <option value="random">Random</option>
-        </select>
+        <div class="filter-selects">
+          <select class="sort-select" id="res-select" aria-label="Filter by resolution">
+            <option value="all">All resolutions</option>
+            <option value="4k">4K &amp; 8K only</option>
+            <option value="2k">2K &amp; above</option>
+          </select>
+          <select class="sort-select" id="sort-select" aria-label="Sort wallpapers">
+            <option value="latest">Latest</option>
+            <option value="oldest">Oldest first</option>
+            <option value="random">Random</option>
+          </select>
+        </div>
       </div>
 
       <!-- ============ WALLPAPER GRID ============ -->

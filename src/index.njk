@@ -39,7 +39,10 @@ metaDescription: "Browse hand-picked 4K and 8K wallpapers for desktop and mobile
         </button>
       </form>
 
-      {{ deviceSwitch("hero-switch") }}
+      <div class="hero-controls-row">
+        {{ deviceSwitch("hero-switch") }}
+        <p class="hero-quality-strip">Screen Optimised &middot; QHD 2K &middot; Ultra HD 4K</p>
+      </div>
 
       <div class="search-popular">
         <span class="search-popular-label">Popular:</span>
@@ -48,6 +51,7 @@ metaDescription: "Browse hand-picked 4K and 8K wallpapers for desktop and mobile
         {% if occupiedCategories["desktop/nature"] %}<a href="/category/desktop/nature/" class="pill">Nature</a>{% endif %}
         {% if occupiedCategories["desktop/gaming"] %}<a href="/category/desktop/gaming/" class="pill">Gaming</a>{% endif %}
         {% if occupiedCategories["mobile/iphone"] %}<a href="/category/mobile/iphone/" class="pill pill-phone">iPhone</a>{% endif %}
+        <a href="/categories/" class="pill">All categories &rarr;</a>
       </div>
     </div>
   </section>

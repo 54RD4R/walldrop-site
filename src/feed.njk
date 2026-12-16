@@ -12,7 +12,7 @@ eleventyExcludeFromCollections: true
 <language>en-us</language>
 <lastBuildDate>{{ collections.allWallpapers | getNewestCollectionItemDate | dateToRfc822 }}</lastBuildDate>
 {%- for w in collections.allWallpapers.slice(0, 50) %}
-{%- if w.data.image %}
+{%- if w.data.imageAvailable and w.data.image %}
 {%- set imgFormat = w.data.imageMeta.ext if w.data.imageMeta else "jpg" %}
 {%- set imgType = "image/png" if imgFormat == "png" else ("image/webp" if imgFormat == "webp" else "image/jpeg") %}
 <item>

@@ -19,7 +19,7 @@ eleventyExcludeFromCollections: true
     {%- if entry.date %}
     <lastmod>{{ entry.date | isoDate }}</lastmod>
     {%- endif %}
-    {%- if entry.data.image %}
+    {%- if entry.data.imageAvailable and entry.data.image %}
     <image:image>
       <image:loc>{{ site.url }}{{ entry.data.image }}</image:loc>
       <image:title>{{ entry.data.title }}</image:title>

@@ -127,6 +127,39 @@ function updateHeaderScrolled() {
 updateHeaderScrolled();
 window.addEventListener('scroll', updateHeaderScrolled, { passive: true });
 
+// Desktop mega-menu click support for touch laptops & keyboard users.
+(function initNavDropdowns() {
+  const items = Array.from(document.querySelectorAll('.main-nav .has-dropdown'));
+  if (!items.length) return;
+  function closeAll(except) {
+    items.forEach((item) => {
+      if (item !== except) {
+        item.classList.remove('is-open');
+        const btn = item.querySelector('.dropdown-toggle');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+  items.forEach((item) => {
+    const btn = item.querySelector('.dropdown-toggle');
+    if (!btn) return;
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const willOpen = !item.classList.contains('is-open');
+      closeAll(item);
+      item.classList.toggle('is-open', willOpen);
+      btn.setAttribute('aria-expanded', String(willOpen));
+    });
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.main-nav .has-dropdown')) closeAll(null);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeAll(null);
+  });
+})();
+
 // Fade sections (and the cards inside them) in as they scroll into view.
 const revealEls = document.querySelectorAll('.reveal');
 
@@ -158,7 +191,15 @@ function observeReveals(root = document) {
       child.style.setProperty('--d', `${Math.min(i, 8) * 0.035}s`);
     });
   });
-  root.querySelectorAll('.reveal:not(.is-visible)').forEach((el) => revealObserver.observe(el));
+  const vh = window.innerHeight || document.documentElement.clientHeight || 900;
+  root.querySelectorAll('.reveal:not(.is-visible)').forEach((el) => {
+    const rect = el.getBoundingClientRect();
+    if (rect.width > 0 && rect.height > 0 && rect.top < vh * 1.05 && rect.bottom > 0) {
+      el.classList.add('is-visible');
+    } else {
+      revealObserver.observe(el);
+    }
+  });
 }
 
 observeReveals();
@@ -239,6 +280,7 @@ const wallpaperGrid = document.getElementById('wallpaper-grid');
 
 if (chipRow && wallpaperGrid) {
   const sortSelect = document.getElementById('sort-select');
+  const resSelect = document.getElementById('res-select');
   const chipEmpty = document.getElementById('chip-empty');
   const chips = Array.from(chipRow.querySelectorAll('.chip'));
   const cards = Array.from(wallpaperGrid.querySelectorAll('.wallpaper-card'));
@@ -247,6 +289,7 @@ if (chipRow && wallpaperGrid) {
     const params = new URLSearchParams(window.location.search);
     return {
       chip: params.get('chip') || 'all',
+      res: params.get('res') || 'all',
       sort: params.get('sort') || 'latest',
     };
   }
@@ -255,12 +298,21 @@ if (chipRow && wallpaperGrid) {
     const params = new URLSearchParams(window.location.search);
     if (state.chip && state.chip !== 'all') params.set('chip', state.chip);
     else params.delete('chip');
+    if (state.res && state.res !== 'all') params.set('res', state.res);
+    else params.delete('res');
     if (state.sort && state.sort !== 'latest') params.set('sort', state.sort);
     else params.delete('sort');
     const query = params.toString();
     const url = window.location.pathname + (query ? `?${query}` : '');
     if (push) window.history.pushState(state, '', url);
     else window.history.replaceState(state, '', url);
+  }
+
+  function matchesResolution(cardRes, filterRes) {
+    if (!filterRes || filterRes === 'all') return true;
+    if (filterRes === '4k') return cardRes === '4k' || cardRes === '8k';
+    if (filterRes === '2k') return cardRes === '2k' || cardRes === '4k' || cardRes === '8k';
+    return true;
   }
 
   function applyFilterState(state) {
@@ -271,18 +323,14 @@ if (chipRow && wallpaperGrid) {
     let visibleCount = 0;
     cards.forEach((card) => {
       const tags = (card.dataset.tags || '').split(',').map((t) => t.trim()).filter(Boolean);
-      const matches = state.chip === 'all' || card.dataset.subcategory === state.chip || tags.includes(state.chip);
+      const chipMatch = state.chip === 'all' || card.dataset.subcategory === state.chip || tags.includes(state.chip);
+      const resMatch = matchesResolution(card.dataset.res || 'hd', state.res);
+      const matches = chipMatch && resMatch;
       card.hidden = !matches;
       if (matches) visibleCount += 1;
     });
-    // Only for "this category has wallpapers, but none match the current
-    // chip" — a category with zero wallpapers at all (cards.length === 0)
-    // already has its own server-rendered message in the grid itself, so
-    // this stays hidden then rather than showing two empty-states at once.
     if (chipEmpty) chipEmpty.hidden = visibleCount !== 0 || cards.length === 0;
 
-    // Sort by re-appending cards in the desired order — CSS grid follows
-    // DOM order, so this is enough without touching layout markup.
     const ordered = cards.slice();
     if (state.sort === 'oldest') {
       ordered.sort((a, b) => new Date(a.dataset.date) - new Date(b.dataset.date));
@@ -299,6 +347,7 @@ if (chipRow && wallpaperGrid) {
 
   const initialFilterState = readFilterState();
   if (sortSelect) sortSelect.value = initialFilterState.sort;
+  if (resSelect) resSelect.value = initialFilterState.res;
   applyFilterState(initialFilterState);
   writeFilterState(initialFilterState, false);
 
@@ -316,6 +365,17 @@ if (chipRow && wallpaperGrid) {
     chipEmptyReset.addEventListener('click', () => {
       const state = readFilterState();
       state.chip = 'all';
+      state.res = 'all';
+      if (resSelect) resSelect.value = 'all';
+      applyFilterState(state);
+      writeFilterState(state, true);
+    });
+  }
+
+  if (resSelect) {
+    resSelect.addEventListener('change', () => {
+      const state = readFilterState();
+      state.res = resSelect.value;
       applyFilterState(state);
       writeFilterState(state, true);
     });
@@ -333,6 +393,7 @@ if (chipRow && wallpaperGrid) {
   window.addEventListener('popstate', () => {
     const state = readFilterState();
     if (sortSelect) sortSelect.value = state.sort;
+    if (resSelect) resSelect.value = state.res;
     applyFilterState(state);
   });
 }
@@ -371,19 +432,16 @@ function mediaMarkup(src, alt, gradientClass, cssClass, width, height) {
 // and a sibling Save heart, with the resolution badge shown on hover.
 function renderWallpaperCard(item) {
   const ratio = item.category === 'desktop' ? 'ratio-16-9' : 'ratio-9-16';
-  // Cards show the thumbnail (falls back to the full image) — the full
-  // image itself is only ever linked from the wallpaper's own download
-  // button, not loaded into a grid tile.
   const cardSrc = item.thumbnail || item.image;
   const hasImage = cardSrc ? ' has-image' : '';
-  // Same size hint as the server-rendered card: 480px wide at the image's
-  // real ratio (from its '3840 × 2160' resolution string).
   const dims = String(item.resolution || '').match(/(\d+)\s*[×x]\s*(\d+)/);
   const thumbH = dims ? Math.round((480 * dims[2]) / dims[1]) : (item.category === 'desktop' ? 270 : 853);
-  const badge = item.label ? `<span class="res-badge">${escapeHtml(item.label)}</span>` : '';
-  // Favorites ids are the wallpaper's file slug, the last part of its URL.
+  const badgeText = item.label ? `${escapeHtml(item.label)}${item.isAiUpscaled ? ' AI' : ''}` : '';
+  const badge = badgeText ? `<span class="res-badge${item.isAiUpscaled ? ' is-ai' : ''}">${badgeText}</span>` : '';
+  const resTier = item.label === '8K' ? '8k' : item.label === '4K' ? '4k' : item.label === '2K' ? '2k' : 'hd';
+  const resMeta = item.resolution ? `<p class="card-res-meta">${escapeHtml(item.resolution)}</p>` : '';
   const slug = item.slug || String(item.url || '').split('/').filter(Boolean).pop() || '';
-  return `<div class="wallpaper-card reveal" data-category="${escapeHtml(item.category)}">
+  return `<div class="wallpaper-card reveal" data-category="${escapeHtml(item.category)}" data-res="${resTier}">
       <a href="${item.url}" class="card-link">
         <div class="thumb ${ratio}${hasImage}">
           ${mediaMarkup(cardSrc, item.imageAlt || item.title, item.gradientClass, 'thumb-bg', 480, thumbH)}
@@ -391,6 +449,7 @@ function renderWallpaperCard(item) {
         </div>
         <div class="card-info">
           <h3 class="card-title">${escapeHtml(item.title)}</h3>
+          ${resMeta}
         </div>
       </a>
       <button type="button" class="card-save" data-save-id="${escapeHtml(slug)}" aria-label="Save wallpaper" aria-pressed="false">${heartIconSvg}</button>
@@ -466,13 +525,11 @@ if (searchWallpapersEl) {
   const subheading = document.getElementById('search-subheading');
   const pageInput = document.getElementById('search-page-input');
   const formatChips = Array.from(document.querySelectorAll('[data-format-filter]'));
+  const resChips = Array.from(document.querySelectorAll('[data-res-filter]'));
   const formatEmpty = document.getElementById('search-format-empty');
   const formatEmptyText = document.getElementById('search-format-empty-text');
   const formatShowAll = document.getElementById('search-format-show-all');
 
-  // Phone | Desktop | All filter. Starts from the visitor's saved Phone /
-  // Desktop choice; with none saved, phones get Phone and larger screens
-  // get All. Picking Phone or Desktop here also saves it site-wide.
   let formatFilter = (() => {
     let saved = null;
     try {
@@ -483,6 +540,14 @@ if (searchWallpapersEl) {
     if (saved === 'mobile' || saved === 'desktop') return saved;
     return window.innerWidth < 768 ? 'mobile' : 'all';
   })();
+  let resFilter = 'all';
+
+  function cardMatchesRes(cardRes, filterVal) {
+    if (filterVal === 'all') return true;
+    if (filterVal === '4k') return cardRes === '4k' || cardRes === '8k';
+    if (filterVal === '2k') return cardRes === '2k' || cardRes === '4k' || cardRes === '8k';
+    return true;
+  }
 
   function applyFormatFilter() {
     formatChips.forEach((chip) => {
@@ -490,19 +555,33 @@ if (searchWallpapersEl) {
       chip.classList.toggle('is-active', active);
       chip.setAttribute('aria-pressed', String(active));
     });
+    resChips.forEach((chip) => {
+      const active = chip.dataset.resFilter === resFilter;
+      chip.classList.toggle('is-active', active);
+      chip.setAttribute('aria-pressed', String(active));
+    });
     const groups = Array.from(searchWallpapersEl.querySelectorAll('.result-group'));
     let visible = 0;
     groups.forEach((group) => {
-      const show = formatFilter === 'all' || group.dataset.group === formatFilter;
-      group.hidden = !show;
-      if (show) visible += group.querySelectorAll('.wallpaper-card').length;
+      const formatOk = formatFilter === 'all' || group.dataset.group === formatFilter;
+      let groupVisible = 0;
+      group.querySelectorAll('.wallpaper-card').forEach((card) => {
+        const ok = formatOk && cardMatchesRes(card.dataset.res || 'hd', resFilter);
+        card.hidden = !ok;
+        if (ok) groupVisible += 1;
+      });
+      group.hidden = !formatOk || groupVisible === 0;
+      visible += groupVisible;
     });
-    // Group headings only matter when both groups can show.
     searchWallpapersEl.classList.toggle('is-filtered', formatFilter !== 'all');
     if (formatEmpty) {
       formatEmpty.hidden = visible !== 0 || groups.length === 0;
-      const label = formatFilter === 'mobile' ? 'phone' : 'desktop';
-      if (formatEmptyText) formatEmptyText.textContent = `No ${label} wallpapers match this search.`;
+      const label = formatFilter === 'mobile' ? 'phone' : formatFilter === 'desktop' ? 'desktop' : '';
+      if (formatEmptyText) {
+        formatEmptyText.textContent = label
+          ? `No ${label} wallpapers match these filters.`
+          : 'No wallpapers match the selected resolution filter.';
+      }
     }
   }
 
@@ -514,9 +593,17 @@ if (searchWallpapersEl) {
     });
   });
 
+  resChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      resFilter = chip.dataset.resFilter;
+      applyFormatFilter();
+    });
+  });
+
   if (formatShowAll) {
     formatShowAll.addEventListener('click', () => {
       formatFilter = 'all';
+      resFilter = 'all';
       applyFormatFilter();
     });
   }
@@ -524,11 +611,13 @@ if (searchWallpapersEl) {
   applyFormatFilter();
 
   function matchItem(item, needle) {
-    const haystack = [item.title, item.category, item.subcategory, item.excerpt, ...(item.tags || [])]
+    const tokens = needle.split(/\s+/).filter(Boolean);
+    if (!tokens.length) return false;
+    const haystack = [item.title, item.category, item.subcategory, item.label, item.excerpt, ...(item.tags || [])]
       .filter(Boolean)
       .join(' ')
       .toLowerCase();
-    return haystack.includes(needle);
+    return tokens.every((tok) => haystack.includes(tok));
   }
 
   function runSearch(query) {
@@ -905,3 +994,168 @@ if (surpriseBtn) {
   // On phones the Phone | Desktop switch decides which strip shows.
   document.addEventListener('walldrop:devicechange', startVisible);
 })();
+
+// ==========================================================
+// Wallpaper Detail — 3-resolution download picker, display detection,
+// device-frame toggle, and fullscreen preview lightbox.
+// ==========================================================
+(function initWallpaperDetailEnhancements() {
+  const picker = document.getElementById('download-picker');
+  const previewPanel = document.querySelector('.preview-panel');
+  const frameBtn = document.getElementById('preview-frame-btn');
+  const lightboxBtn = document.getElementById('preview-lightbox-btn');
+  const lightbox = document.getElementById('preview-lightbox');
+  const lightboxClose = document.getElementById('preview-lightbox-close');
+
+  if (frameBtn && previewPanel) {
+    frameBtn.addEventListener('click', () => {
+      const framed = previewPanel.classList.toggle('is-framed');
+      frameBtn.setAttribute('aria-pressed', String(framed));
+    });
+  }
+
+  if (lightbox && lightboxBtn) {
+    function openLightbox() {
+      lightbox.hidden = false;
+      lightbox.setAttribute('aria-hidden', 'false');
+      document.documentElement.classList.add('no-scroll');
+      if (lightboxClose) lightboxClose.focus({ preventScroll: true });
+    }
+    function closeLightbox() {
+      lightbox.hidden = true;
+      lightbox.setAttribute('aria-hidden', 'true');
+      document.documentElement.classList.remove('no-scroll');
+      lightboxBtn.focus({ preventScroll: true });
+    }
+    lightboxBtn.addEventListener('click', openLightbox);
+    if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
+    lightbox.addEventListener('click', (e) => {
+      if (e.target === lightbox) closeLightbox();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !lightbox.hidden) closeLightbox();
+    });
+  }
+
+  if (!picker) return;
+
+  const variantsScript = document.getElementById('wallpaper-variants-data');
+  let variants = null;
+  try {
+    const rawJson = variantsScript ? variantsScript.textContent : picker.dataset.variants;
+    variants = JSON.parse(rawJson || 'null');
+  } catch {
+    variants = null;
+  }
+  if (!variants) return;
+
+  const slug = picker.dataset.slug;
+  const category = picker.dataset.category || 'desktop';
+  const tierButtons = Array.from(picker.querySelectorAll('.tier-option[data-tier]'));
+  const primaryBtn = document.getElementById('primary-download-btn');
+  const primaryLabel = document.getElementById('primary-download-label');
+  const origLink = document.getElementById('original-download-link');
+  const detectedBadge = document.getElementById('detected-screen-badge');
+  const screenSub = document.getElementById('screen-tier-sub');
+  const upscaleCallout = document.getElementById('upscale-callout');
+
+  // Detect visitor's physical display dimensions (CSS screen * DPR)
+  const dpr = Math.min(window.devicePixelRatio || 1, 4);
+  const rawW = Math.round((window.screen && window.screen.width ? window.screen.width : window.innerWidth) * dpr);
+  const rawH = Math.round((window.screen && window.screen.height ? window.screen.height : window.innerHeight) * dpr);
+  const longPx = Math.max(rawW, rawH);
+  const shortPx = Math.min(rawW, rawH);
+  const detectedW = category === 'desktop' ? longPx : shortPx;
+  const detectedH = category === 'desktop' ? shortPx : longPx;
+
+  if (detectedBadge && detectedW > 0 && detectedH > 0) {
+    detectedBadge.textContent = `Your screen: ${detectedW} × ${detectedH}`;
+    detectedBadge.hidden = false;
+  }
+
+  // Pick closest pre-built Screen Optimised tier >= detected long side (or largest available)
+  const pool = Array.isArray(variants.screenPool) ? variants.screenPool : [];
+  let matchedScreen = variants.screen;
+  if (pool.length && longPx > 0) {
+    const found = pool.find((p) => Math.max(p.width, p.height) >= longPx);
+    matchedScreen = found || pool[pool.length - 1];
+  }
+
+  if (screenSub && matchedScreen) {
+    screenSub.textContent = `${matchedScreen.dimensions} · ${matchedScreen.format} · ${matchedScreen.fileSize}`;
+  }
+
+  let hasLiveBackend = false;
+  let activeTier = 'screen';
+
+  function getTierPayload(tier) {
+    if (tier === '2k' && variants.qhd && variants.qhd.available) {
+      return {
+        label: 'Download QHD / 2K',
+        staticUrl: variants.qhd.url,
+        backendUrl: `/download/${encodeURIComponent(slug)}/2k`,
+        downloadName: variants.qhd.downloadName,
+      };
+    }
+    if (tier === '4k' && variants.uhd && variants.uhd.available) {
+      const uhdLabel = variants.uhd.badge === 'Native 8K' ? 'Download Ultra HD / 8K' : 'Download Ultra HD / 4K';
+      return {
+        label: uhdLabel,
+        staticUrl: variants.uhd.url,
+        backendUrl: `/download/${encodeURIComponent(slug)}/4k`,
+        downloadName: variants.uhd.downloadName,
+      };
+    }
+    return {
+      label: 'Download Screen Optimised',
+      staticUrl: (matchedScreen && matchedScreen.url) || variants.screen.url,
+      backendUrl: `/download/${encodeURIComponent(slug)}/screen?w=${detectedW}&h=${detectedH}`,
+      downloadName: (matchedScreen && matchedScreen.downloadName) || variants.screen.downloadName,
+    };
+  }
+
+  function applySelection(tier) {
+    activeTier = tier;
+    tierButtons.forEach((btn) => {
+      const selected = btn.dataset.tier === tier;
+      btn.classList.toggle('is-selected', selected);
+      btn.setAttribute('aria-checked', String(selected));
+    });
+    const payload = getTierPayload(tier);
+    if (primaryBtn) {
+      primaryBtn.setAttribute('href', hasLiveBackend ? payload.backendUrl : payload.staticUrl);
+      primaryBtn.setAttribute('download', payload.downloadName || '');
+    }
+    if (primaryLabel) {
+      primaryLabel.textContent = payload.label;
+    }
+    if (origLink && variants.original) {
+      origLink.setAttribute('href', hasLiveBackend ? `/download/${encodeURIComponent(slug)}/original` : variants.original.url);
+    }
+  }
+
+  tierButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      applySelection(btn.dataset.tier);
+    });
+  });
+
+  applySelection(activeTier);
+
+  // Check if running behind server.js (enables Content-Disposition: attachment + exact custom screen fit)
+  fetch('/api/capabilities')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((caps) => {
+      if (!caps) return;
+      hasLiveBackend = true;
+      applySelection(activeTier);
+      if (upscaleCallout) {
+        upscaleCallout.hidden = false;
+      }
+    })
+    .catch(() => {
+      // Static hosting mode — static URLs already wired
+    });
+})();
+

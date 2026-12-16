@@ -33,13 +33,20 @@ permalink: /search/index.html
       <div id="search-wallpapers-section" hidden>
         <div class="section-title-row">
           <h2 class="section-title">Wallpapers</h2>
-          {# Phone | Desktop | All. Defaults to the visitor's saved Phone /
-             Desktop choice, else Phone on phones and All on larger screens.
-             script.js does the filtering. #}
-          <div class="chip-row format-chips" id="search-format-chips" role="group" aria-label="Filter by format">
-            <button type="button" class="chip" data-format-filter="mobile" aria-pressed="false">Phone</button>
-            <button type="button" class="chip" data-format-filter="desktop" aria-pressed="false">Desktop</button>
-            <button type="button" class="chip" data-format-filter="all" aria-pressed="false">All</button>
+          <div class="search-filters-group">
+            <div class="chip-row format-chips" id="search-res-chips" role="group" aria-label="Filter by resolution">
+              <button type="button" class="chip is-active" data-res-filter="all" aria-pressed="true">Any res</button>
+              <button type="button" class="chip" data-res-filter="4k" aria-pressed="false">4K / 8K</button>
+              <button type="button" class="chip" data-res-filter="2k" aria-pressed="false">2K+</button>
+            </div>
+            {# Phone | Desktop | All. Defaults to the visitor's saved Phone /
+               Desktop choice, else Phone on phones and All on larger screens.
+               script.js does the filtering. #}
+            <div class="chip-row format-chips" id="search-format-chips" role="group" aria-label="Filter by format">
+              <button type="button" class="chip" data-format-filter="mobile" aria-pressed="false">Phone</button>
+              <button type="button" class="chip" data-format-filter="desktop" aria-pressed="false">Desktop</button>
+              <button type="button" class="chip" data-format-filter="all" aria-pressed="false">All</button>
+            </div>
           </div>
         </div>
         <div class="result-groups" id="search-results-wallpapers"></div>

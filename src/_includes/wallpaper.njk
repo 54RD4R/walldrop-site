@@ -9,6 +9,8 @@ layout: base.njk
 {% set glow = imageMeta.dominantColor if imageMeta else "#f5c877" %}
 {% set guides = collections.allArticles | byWallpaperFormat(category) %}
 {% set relatedList = (collections.desktopWallpapers if category == "desktop" else collections.mobileWallpapers) | excludeSlug(slug) %}
+{% set v = variants %}
+{% set hasImage = imageAvailable and image %}
 
   <section class="section wallpaper-page">
     <div class="section-inner">
@@ -20,51 +22,180 @@ layout: base.njk
       <div class="wallpaper-detail" data-current-slug="{{ page.fileSlug }}" style="--glow:{{ glow }}">
 
         <div class="detail-stage">
-          <div class="preview-panel">
-            {# The 1920px WebP is what's shown. The download button below links
-               to the original upload. Portrait images are shown whole. #}
-            <img class="preview-media{{ ' ratio-9-16' if category == 'mobile' }}" src="{{ displayImage or image }}" alt="{{ imageAlt or title }}" width="{{ imageMeta.width if imageMeta }}" height="{{ imageMeta.height if imageMeta }}" fetchpriority="high" decoding="async" onload="this.classList.add('is-loaded')">
+          <div class="preview-panel{{ ' is-missing' if not hasImage }}">
+            {% if hasImage %}
+            <div class="preview-toolbar">
+              <button type="button" class="preview-tool-btn" id="preview-frame-btn" aria-pressed="false" title="Toggle device frame preview">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="4" width="20" height="14" rx="2"></rect>
+                  <path d="M8 21h8"></path>
+                  <path d="M12 18v3"></path>
+                </svg>
+                <span>Frame</span>
+              </button>
+              <button type="button" class="preview-tool-btn" id="preview-lightbox-btn" title="Open full preview">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="15 3 21 3 21 9"></polyline>
+                  <polyline points="9 21 3 21 3 15"></polyline>
+                  <line x1="21" y1="3" x2="14" y2="10"></line>
+                  <line x1="3" y1="21" x2="10" y2="14"></line>
+                </svg>
+                <span>Inspect</span>
+              </button>
+            </div>
+            {# Compressed 1920px WebP preview for fast page load; full-quality files live in the download selector. #}
+            <img class="preview-media{{ ' ratio-9-16' if category == 'mobile' }}" id="preview-media-img" src="{{ displayImage or image }}" alt="{{ imageAlt or title }}" width="{{ imageMeta.width if imageMeta }}" height="{{ imageMeta.height if imageMeta }}" fetchpriority="high" decoding="async" onload="this.classList.add('is-loaded')">
+            {% else %}
+            <div class="preview-placeholder {{ gradientClass or 'grad-1' }}{{ ' ratio-9-16' if category == 'mobile' }}">
+              <p class="preview-placeholder-note">Source image unavailable — upload or restore in <a href="/manage/">Admin Studio</a>.</p>
+            </div>
+            {% endif %}
           </div>
+          {% if hasImage %}
+          <p class="preview-caption">Compressed web preview &middot; Select a resolution on the right to download full quality.</p>
+          {% endif %}
         </div>
 
         <aside class="detail-sidebar">
+          <div class="detail-header-meta">
+            <span class="detail-format-pill">{{ typeLabel }} &middot; {{ catName }}</span>
+            {% if v %}
+            <span class="detail-quality-pill{{ ' is-ai' if v.hasAiUpscale }}">{{ v.uhd.badge if v.uhd.available else imageMeta.label }}</span>
+            {% endif %}
+          </div>
+
           <h1 class="detail-title">{{ title }}</h1>
 
           <div class="info-rows">
-            <div class="info-row"><span>Resolution</span><span>{% if imageMeta %}{{ imageMeta.dimensions }} · {{ imageMeta.label }}{% endif %}</span></div>
-            <div class="info-row"><span>File size</span><span>{{ imageMeta.fileSize if imageMeta else "" }}</span></div>
-            <div class="info-row"><span>Format</span><span>{{ imageMeta.format if imageMeta else "" }}</span></div>
-            <div class="info-row"><span>Category</span><span>{{ typeLabel }} · {{ catName }}</span></div>
+            <div class="info-row"><span>Original source</span><span>{% if imageMeta %}{{ imageMeta.dimensions }} &middot; {{ imageMeta.label }} ({{ imageMeta.format }}){% else %}Pending image{% endif %}</span></div>
+            <div class="info-row"><span>Original size</span><span>{{ imageMeta.fileSize if imageMeta else "—" }}</span></div>
+            {% if v and v.hasAiUpscale %}
+            <div class="info-row"><span>AI 4K master</span><span>{{ v.uhd.dimensions }} &middot; {{ v.uhd.fileSize }} ({{ v.uhd.format }})</span></div>
+            {% endif %}
+            <div class="info-row"><span>Palette accent</span><span class="color-chip-inline"><i class="color-dot" style="background:{{ glow }}"></i>{{ glow }}</span></div>
             <div class="info-row"><span>Added</span><span>{{ date | readableDate }}</span></div>
           </div>
 
           {% if tags and tags.length %}
           <div class="tag-pills">
-            {% for t in tags %}<span class="pill">{{ t | trim }}</span>{% endfor %}
+            {% for t in tags %}
+            <a href="/search/?q={{ t | trim | urlencode }}" class="pill">{{ t | trim }}</a>
+            {% endfor %}
           </div>
           {% endif %}
 
-          {% set downloadLabel = "Download" + (" " + imageMeta.label if imageMeta else "") %}
+          {% if hasImage and v %}
+          <script type="application/json" id="wallpaper-variants-data">{{ v | jsonify | replace("</", "<\\/") | safe }}</script>
+          <div class="download-picker" id="download-picker" data-slug="{{ page.fileSlug }}" data-category="{{ category }}">
+            <div class="download-picker-head">
+              <span class="download-picker-label">Choose resolution</span>
+              <span class="detected-screen-badge" id="detected-screen-badge" hidden></span>
+            </div>
+
+            <div class="tier-list" role="radiogroup" aria-label="Download resolution options">
+              <!-- Tier 1: Screen Optimised -->
+              <button type="button" class="tier-option is-selected" data-tier="screen" role="radio" aria-checked="true">
+                <div class="tier-main">
+                  <div class="tier-title-row">
+                    <span class="tier-name">Screen Optimised</span>
+                    <span class="tier-badge tier-badge-rec" id="screen-rec-badge">Recommended</span>
+                  </div>
+                  <span class="tier-sub" id="screen-tier-sub">{{ v.screen.dimensions }} &middot; {{ v.screen.format }} &middot; {{ v.screen.fileSize }}</span>
+                </div>
+                <span class="tier-radio-dot" aria-hidden="true"></span>
+              </button>
+
+              <!-- Tier 2: QHD / 2K -->
+              <button type="button" class="tier-option{{ ' is-unavailable' if not v.qhd.available }}" data-tier="2k" role="radio" aria-checked="false"{{ ' disabled' if not v.qhd.available }}>
+                <div class="tier-main">
+                  <div class="tier-title-row">
+                    <span class="tier-name">QHD / 2K</span>
+                    <span class="tier-badge">{{ v.qhd.badge }}</span>
+                  </div>
+                  <span class="tier-sub">
+                    {% if v.qhd.available %}
+                    {{ v.qhd.dimensions }} &middot; {{ v.qhd.format }} &middot; {{ v.qhd.fileSize }}
+                    {% else %}
+                    Source is {{ imageMeta.dimensions }} (below 2K)
+                    {% endif %}
+                  </span>
+                </div>
+                <span class="tier-radio-dot" aria-hidden="true"></span>
+              </button>
+
+              <!-- Tier 3: Ultra HD / 4K -->
+              <button type="button" class="tier-option{{ ' is-unavailable' if not v.uhd.available }}" data-tier="4k" role="radio" aria-checked="false"{{ ' disabled' if not v.uhd.available }}>
+                <div class="tier-main">
+                  <div class="tier-title-row">
+                    <span class="tier-name">Ultra HD / {{ "8K" if v.uhd.badge == "Native 8K" else "4K" }}</span>
+                    <span class="tier-badge{{ ' tier-badge-ai' if v.uhd.source == 'ai-upscaled' }}">{{ v.uhd.badge }}</span>
+                  </div>
+                  <span class="tier-sub">
+                    {% if v.uhd.available %}
+                    {{ v.uhd.dimensions }} &middot; {{ v.uhd.format }} &middot; {{ v.uhd.fileSize }}
+                    {% else %}
+                    Target {{ v.uhd.dimensions }} &middot; Requires AI upscaling
+                    {% endif %}
+                  </span>
+                </div>
+                <span class="tier-radio-dot" aria-hidden="true"></span>
+              </button>
+            </div>
+
+            <div class="download-row">
+              <a href="{{ v.screen.url }}" download="{{ v.screen.downloadName }}" class="btn btn-primary btn-large" id="primary-download-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span id="primary-download-label">Download Screen Optimised</span>
+              </a>
+              <button type="button" class="save-btn" id="save-btn" data-wallpaper-id="{{ page.fileSlug }}" aria-label="Save to favorites" aria-pressed="false">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"></path>
+                </svg>
+              </button>
+            </div>
+
+            <div class="download-footer-links">
+              <a href="{{ v.original.url }}" download="{{ v.original.downloadName }}" class="original-dl-link" id="original-download-link">
+                Download untouched original ({{ v.original.dimensions }} &middot; {{ v.original.format }} &middot; {{ v.original.fileSize }})
+              </a>
+              {% if v.uhd.needsUpscale %}
+              <div class="upscale-callout" id="upscale-callout" hidden>
+                <span class="upscale-callout-text">This source is {{ imageMeta.dimensions }}. Generate a genuine AI-upscaled 4K master in Admin Studio.</span>
+                <a href="/manage/?slug={{ page.fileSlug }}" class="upscale-callout-link">Open in Admin Studio &rarr;</a>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+          {% else %}
           <div class="download-row">
-            {% if image %}
-            {# Saved as walldrop4k-{slug}-{width}x{height}.{ext}, not the
-               uploaded file's own name. #}
-            {% set dlSize = ("-" + imageMeta.width + "x" + imageMeta.height) if imageMeta else "" %}
-            {% set dlExt = (imageMeta.ext if imageMeta else (image | lower).split('.') | last) | replace("jpeg", "jpg") %}
-            <a href="{{ image }}" download="walldrop4k-{{ page.fileSlug }}{{ dlSize }}.{{ dlExt }}" class="btn btn-primary btn-large">{{ downloadLabel }}</a>
-            {% else %}
-            <button class="btn btn-primary btn-large" disabled style="opacity: 0.5; cursor: not-allowed;">{{ downloadLabel }}</button>
-            {% endif %}
+            <button class="btn btn-primary btn-large" disabled style="opacity: 0.5; cursor: not-allowed;">Image not available</button>
             <button type="button" class="save-btn" id="save-btn" data-wallpaper-id="{{ page.fileSlug }}" aria-label="Save to favorites" aria-pressed="false">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"></path>
               </svg>
             </button>
           </div>
-          <p class="download-meta">{{ imageMeta.fileSize if imageMeta else "" }}</p>
+          {% endif %}
         </aside>
 
       </div>
+
+      {# Lightbox modal for inspecting the wallpaper preview #}
+      {% if hasImage %}
+      <div class="lightbox" id="preview-lightbox" hidden aria-hidden="true" role="dialog" aria-label="Wallpaper full preview">
+        <button type="button" class="lightbox-close" id="preview-lightbox-close" aria-label="Close preview">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+        <img src="{{ displayImage or image }}" alt="{{ imageAlt or title }}" class="lightbox-img">
+      </div>
+      {% endif %}
 
       {# The write-up. Its headings and paragraphs are styled by
          .detail-description in style.css. #}
@@ -104,7 +235,7 @@ layout: base.njk
   "@type": "ImageObject",
   "name": {{ title | jsonify | safe }},
   "description": {{ content | plainText(200) | jsonify | safe }},
-  "contentUrl": {{ (site.url + (image if image else "/favicon.svg")) | jsonify | safe }},
+  "contentUrl": {{ (site.url + (image if hasImage else "/favicon.svg")) | jsonify | safe }},
   "datePublished": {{ date | isoDate | jsonify | safe }},
   "keywords": {{ ((tags or []) | join(", ")) | jsonify | safe }},
   "width": {{ (imageMeta.width if imageMeta else "") | jsonify | safe }},
