@@ -14,7 +14,10 @@ sharp.cache({ files: 0, memory: 48 });
 
 const { formatFileSize, resolutionLabel } = require("./image-meta.js");
 
-const CACHE_ROOT = path.join(process.cwd(), ".cache", "downloads");
+const CACHE_BASE_DIR = path.resolve(
+  (process.env.WALLDROP_CACHE_DIR && process.env.WALLDROP_CACHE_DIR.trim()) || path.join(process.cwd(), ".cache")
+);
+const CACHE_ROOT = path.join(CACHE_BASE_DIR, "downloads");
 const OUTPUT_ROOT = path.join(process.cwd(), "_site", "assets", "downloads");
 const REPO_VARIANTS_ROOT = path.join(process.cwd(), "src", "assets", "variants");
 const REPO_PREVIEWS_ROOT = path.join(process.cwd(), "src", "assets", "previews");

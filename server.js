@@ -78,8 +78,14 @@ const {
 
 const PORT = Number(process.env.PORT || 3000);
 const SITE_DIR = path.join(__dirname, "_site");
-const SESSION_SIGNING_KEY = crypto.randomBytes(32);
-const CLAIMED_AUTH_PATH = path.join(__dirname, ".cache", "admin-auth.json");
+const CACHE_BASE_DIR = path.resolve(
+  (process.env.WALLDROP_CACHE_DIR && process.env.WALLDROP_CACHE_DIR.trim()) || path.join(__dirname, ".cache")
+);
+const rawSessionSecret = process.env.ADMIN_SESSION_SECRET && process.env.ADMIN_SESSION_SECRET.trim();
+const SESSION_SIGNING_KEY = rawSessionSecret
+  ? crypto.createHash("sha256").update(rawSessionSecret, "utf8").digest()
+  : crypto.randomBytes(32);
+const CLAIMED_AUTH_PATH = path.join(CACHE_BASE_DIR, "admin-auth.json");
 const ALLOWED_DECODED_FORMATS = new Set(["png", "jpeg", "webp", "avif"]);
 
 const app = express();

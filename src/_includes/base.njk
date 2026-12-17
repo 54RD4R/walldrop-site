@@ -10,12 +10,13 @@
    Phone. script.js reads and updates the same attribute. #}
 (function(){var d=null;try{d=localStorage.getItem('walldrop_device');}catch(e){}if(d!=='mobile'&&d!=='desktop'){d=window.innerWidth<768?'mobile':'desktop';}document.documentElement.setAttribute('data-device',d);})();</script>
 {% set baseTitle = seoTitle or title %}
-{% set pageTitle = (baseTitle + " — " + settings.title) if baseTitle else (settings.title + " — " + settings.tagline) %}
+{% set pageTitle = fullTitle or ((baseTitle + " — " + settings.title) if baseTitle else (settings.title + " — " + settings.tagline)) %}
 {% set pageDescription = metaDescription or settings.description %}
+{% set pageCanonicalUrl = canonicalUrl or (site.url + (page.url | canonicalPath)) %}
 {% set pageImage = site.url + (ogImage or defaultOgImage or "/favicon.svg") %}
 <title>{{ pageTitle }}</title>
 <meta name="description" content="{{ pageDescription }}">
-<link rel="canonical" href="{{ site.url }}{{ page.url | canonicalPath }}">
+<link rel="canonical" href="{{ pageCanonicalUrl }}">
 {% if noindex %}<meta name="robots" content="noindex">{% endif %}
 <meta name="p:domain_verify" content="3a2e8fa6212339c4c429ce1bd7498992"/>
 <link rel="alternate" type="application/rss+xml" title="{{ settings.title }}" href="/feed.xml">
@@ -27,7 +28,7 @@
 <meta property="og:site_name" content="{{ settings.title }}">
 <meta property="og:title" content="{{ pageTitle }}">
 <meta property="og:description" content="{{ pageDescription }}">
-<meta property="og:url" content="{{ site.url }}{{ page.url | canonicalPath }}">
+<meta property="og:url" content="{{ pageCanonicalUrl }}">
 <meta property="og:image" content="{{ pageImage }}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ pageTitle }}">

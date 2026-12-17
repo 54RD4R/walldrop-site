@@ -14,7 +14,10 @@ const ARTICLES_DIR = path.join(SRC_DIR, "articles");
 const ASSETS_WALLPAPERS_DIR = path.join(SRC_DIR, "assets", "wallpapers");
 const UPSCALED_DIR = path.join(SRC_DIR, "assets", "upscaled");
 const DATA_DIR = path.join(SRC_DIR, "_data");
-const CACHE_DOWNLOADS_DIR = path.join(ROOT_DIR, ".cache", "downloads");
+const CACHE_BASE_DIR = path.resolve(
+  (process.env.WALLDROP_CACHE_DIR && process.env.WALLDROP_CACHE_DIR.trim()) || path.join(ROOT_DIR, ".cache")
+);
+const CACHE_DOWNLOADS_DIR = path.join(CACHE_BASE_DIR, "downloads");
 
 function sanitizeSlug(raw) {
   return String(raw || "")

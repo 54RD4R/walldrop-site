@@ -20,7 +20,10 @@ const { getStorageCapabilities, storeAssetFile } = require("./storage-service.js
 
 const WALLPAPERS_DIR = path.join(process.cwd(), "src", "wallpapers");
 const UPSCALED_DIR = path.join(process.cwd(), "src", "assets", "upscaled");
-const MODELS_CACHE_DIR = path.join(process.cwd(), ".cache", "models");
+const CACHE_BASE_DIR = path.resolve(
+  (process.env.WALLDROP_CACHE_DIR && process.env.WALLDROP_CACHE_DIR.trim()) || path.join(process.cwd(), ".cache")
+);
+const MODELS_CACHE_DIR = path.join(CACHE_BASE_DIR, "models");
 
 const BROWSER_MODELS = {
   "realesr-general-x4v3": {

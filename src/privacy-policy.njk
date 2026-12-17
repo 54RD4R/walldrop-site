@@ -1,0 +1,203 @@
+---
+layout: base.njk
+title: Privacy Policy
+fullTitle: "Privacy Policy | WallDrop4K"
+permalink: /privacy-policy/index.html
+canonicalUrl: "https://walldrop-site.ahadjutt7.workers.dev/privacy-policy/"
+metaDescription: "Read the WallDrop4K Privacy Policy to understand how we handle website information, wallpaper downloads, Pinterest integration, and data protection."
+---
+
+  <section class="section">
+    <div class="section-inner">
+      <div class="legal-layout">
+
+        <aside class="legal-toc" aria-label="Privacy Policy table of contents">
+          <p class="toc-label">On this page</p>
+          <ul>
+            <li><a href="#introduction">A. Introduction</a></li>
+            <li><a href="#information-we-collect">B. Information We Collect</a></li>
+            <li><a href="#cookies-and-analytics">C. Cookies and Analytics</a></li>
+            <li><a href="#wallpaper-browsing-and-downloads">D. Wallpaper Browsing &amp; Downloads</a></li>
+            <li><a href="#pinterest-api-integration">E. Pinterest API Integration</a></li>
+            <li><a href="#image-processing-and-storage">F. Image Processing &amp; Storage</a></li>
+            <li><a href="#third-party-services">G. Third-Party Services</a></li>
+            <li><a href="#data-security">H. Data Security</a></li>
+            <li><a href="#data-retention-and-deletion">I. Data Retention &amp; Deletion</a></li>
+            <li><a href="#user-privacy-rights">J. User Privacy Rights</a></li>
+            <li><a href="#childrens-privacy">K. Children's Privacy</a></li>
+            <li><a href="#policy-updates">L. Policy Updates</a></li>
+            <li><a href="#contact-information">M. Contact Information</a></li>
+          </ul>
+        </aside>
+
+        <div class="legal-main">
+          <a href="/" class="legal-back-link">&larr; Back to Home</a>
+          <p class="eyebrow">Legal</p>
+          <h1 class="page-title">Privacy Policy</h1>
+          <p class="last-updated">Last updated: December 17, 2026</p>
+
+          <div class="legal-content">
+
+            <section id="introduction">
+              <h2>A. Introduction</h2>
+              <p>This Privacy Policy explains how <strong>{{ settings.title }}</strong> ("we," "us," or "our"), operated by <strong>{{ site.operator }}</strong>, collects, uses, stores, and protects information when you visit and interact with our website at <a href="https://walldrop-site.ahadjutt7.workers.dev/">https://walldrop-site.ahadjutt7.workers.dev/</a> (and related pages on our primary domain).</p>
+              <p>{{ settings.title }} is a curated wallpaper discovery and download platform offering desktop and mobile wallpapers in multiple resolutions. Public visitors can browse, search, bookmark locally, and download wallpapers freely without creating an account, registering, or signing in. This policy also transparently explains the limited technical data handled by our site features and the administrative Pinterest API v5 integration used inside our restricted Admin Studio.</p>
+            </section>
+
+            <section id="information-we-collect">
+              <h2>B. Information We Collect</h2>
+              <p>We only collect and process data that is directly supported by the actual features running on {{ settings.title }}:</p>
+
+              <h3>1. Technical and Device Information (Public Visitors)</h3>
+              <p>When you access pages or download files on {{ settings.title }}, our hosting infrastructure and web server automatically process standard technical request metadata, which may include:</p>
+              <ul>
+                <li>IP address and general network routing information</li>
+                <li>Browser type, browser version, and operating system</li>
+                <li>Requested URLs, HTTP referrer, and request timestamps</li>
+              </ul>
+              <p>On individual wallpaper pages, client-side JavaScript inspects your display's screen dimensions and pixel density (<code>window.screen</code> and <code>devicePixelRatio</code>) locally in your browser to highlight a suitable <strong>Screen Optimised</strong> download option. When downloading via the live server endpoint, those width and height numbers may be passed as query parameters (for example, <code>?w=&amp;h=</code>) strictly to return an appropriately sized image file—they are not stored in a visitor profile.</p>
+
+              <h3>2. Voluntary Submissions (Contact Inquiries)</h3>
+              <p>If you submit a message through our <a href="/contact/">Contact page</a> (processed via Web3Forms) or send an email to <a href="mailto:{{ settings.contactEmail }}">{{ settings.contactEmail }}</a>, we receive the details you choose to provide—such as your name, email address, inquiry category (for example, DMCA, Wallpaper Request, Partnership, or Bug Report), and message text—solely to read and respond to your inquiry.</p>
+
+              <h3>3. Administrative and Connected Integration Data (Admin Studio Only)</h3>
+              <p>Public visitors do not log in to {{ settings.title }}. Authentication and third-party API connections exist strictly inside our restricted <strong>Admin Studio</strong> (<code>/manage/</code>) for the site operator:</p>
+              <ul>
+                <li><strong>Admin Authentication:</strong> Operator passcode verification and signed session tokens to protect administrative endpoints.</li>
+                <li><strong>Pinterest API v5 Connection (When Connected by the Operator):</strong> OAuth 2.0 access/refresh tokens (encrypted server-side), basic Pinterest account metadata (username, account type, business name, profile image, website URL), board identifiers/metadata selected for curation, and sync preferences.</li>
+                <li><strong>GitHub Content Sync:</strong> Server-side repository synchronization metadata for committing approved wallpapers, thumbnails, resolution variants, and Markdown entries to <code>54RD4R/walldrop-site</code>.</li>
+              </ul>
+            </section>
+
+            <section id="cookies-and-analytics">
+              <h2>C. Cookies and Analytics</h2>
+              <p>We keep cookies and client-side browser storage minimal and transparent:</p>
+              <ul>
+                <li><strong>Google Analytics 4:</strong> Our page layout includes Google Analytics (measurement ID <code>{{ site.GA_ID }}</code>) to understand aggregated site usage, such as popular pages, device categories, and general traffic patterns. Google Analytics may set analytics cookies or read pseudonymous device/usage identifiers governed by Google's <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Privacy &amp; Terms</a>.</li>
+                <li><strong>Browser Local Storage (No Account Tracking):</strong> To preserve visitor preferences without accounts or tracking cookies, our frontend script writes two strictly functional entries to your browser's own <code>localStorage</code>:
+                  <ul>
+                    <li><code>walldrop_device</code> — remembers whether you selected the <em>Phone</em> or <em>Desktop</em> layout toggle.</li>
+                    <li><code>walldrop_favorites</code> — stores the list of wallpaper slugs you hearted on your device so they appear on the <a href="/favorites/">Favorites</a> page.</li>
+                  </ul>
+                  These <code>localStorage</code> values remain locally in your browser and are never uploaded to our server.
+                </li>
+                <li><strong>Admin Studio OAuth Security Cookie:</strong> Only when the site operator starts a Pinterest OAuth login flow inside Admin Studio, our server sets a temporary, signed, <code>HttpOnly</code>, <code>SameSite=None</code>, <code>Secure</code> nonce cookie (<code>pinterest_oauth_nonce</code>) strictly to prevent Cross-Site Request Forgery (CSRF) during the OAuth callback. Public visitors never receive this cookie.</li>
+              </ul>
+              <p>We do <strong>not</strong> run third-party behavioral ad networks, cross-site retargeting trackers, or sell visitor browsing data.</p>
+            </section>
+
+            <section id="wallpaper-browsing-and-downloads">
+              <h2>D. Wallpaper Browsing and Downloads</h2>
+              <p>Visitors can browse category listings, run client-side searches on <code>/search/</code>, view previews, and download wallpapers without registration or personal profiling. Each wallpaper detail page offers up to three download tiers—<strong>Screen Optimised</strong>, <strong>QHD / 2K</strong>, and <strong>Ultra HD / 4K</strong> (or native <strong>8K</strong> where available)—plus access to the original source file where applicable.</p>
+              <p>Downloads are delivered either directly as static WebP/image assets or through our server download route with attachment headers (<code>Content-Disposition: attachment</code>). Visitors' browsers do not execute AI image processing during downloads, and downloads are not tied to personal visitor accounts.</p>
+            </section>
+
+            <section id="pinterest-api-integration">
+              <h2>E. Pinterest API Integration</h2>
+              <p>{{ settings.title }} integrates with the official <strong>Pinterest API v5</strong> using <strong>OAuth 2.0</strong> exclusively inside our restricted Admin Studio (<code>/manage/</code>) to help the site operator review and organize curated wallpaper inspiration boards.</p>
+              <ul>
+                <li><strong>Minimum Necessary Scopes:</strong> Our Pinterest OAuth integration requests only <code>boards:read</code> and <code>pins:read</code> permissions. We do not request write permissions, publishing access, advertising access, messaging access, or unrelated account scopes.</li>
+                <li><strong>Implementation Status (Transparency Notice):</strong>
+                  <ul>
+                    <li><em>Active Functionality:</em> Server-side Pinterest OAuth 2.0 authorization flow, CSRF state verification, AES-256-GCM encrypted server-side token storage, authenticated account status lookup, and paginated board listing/selection with configurable sync preferences.</li>
+                    <li><em>In Development (Upcoming Workflow):</em> Automated/manual board Pin retrieval, duplicate detection, image variant preparation, and a <strong>Pending Review</strong> moderation stage where discovered Pins—along with Pin ID, original Pin URL, source/destination URL, and attribution metadata—will be reviewed and manually edited before any item can be published to the live website.</li>
+                  </ul>
+                </li>
+                <li><strong>Human Review &amp; Attribution Controls:</strong> Connecting a Pinterest board does not grant {{ settings.title }} automatic copyright ownership or unrestricted redistribution rights over third-party Pins. No discovered Pin is automatically published or committed to the live website without manual operator review and approval.</li>
+                <li><strong>Token Isolation &amp; Disconnection:</strong> Pinterest OAuth access tokens and refresh tokens are encrypted and stored strictly on the server—they are never exposed in public pages or browser JavaScript. Disconnecting the Pinterest account in Admin Studio (or requesting removal) immediately deletes stored encrypted OAuth credentials, clears connected account metadata and selected board settings, disables scheduled checks, and stops further API calls.</li>
+                <li><strong>No Endorsement Claim:</strong> {{ settings.title }} is an independent platform and is not endorsed, certified, sponsored, or affiliated with Pinterest, Inc.</li>
+              </ul>
+            </section>
+
+            <section id="image-processing-and-storage">
+              <h2>F. Image Processing and Storage</h2>
+              <p>{{ settings.title }} follows a structured asset workflow designed to keep original media intact and downloads fast:</p>
+              <ul>
+                <li><strong>Original Preservation &amp; Variants:</strong> Original uploaded wallpaper files are preserved separately from derived download formats. Our pipeline generates compressed WebP thumbnails and previews alongside pre-sized <em>Screen Optimised</em>, <em>QHD</em>, and <em>4K</em> variants.</li>
+                <li><strong>Optional Operator-Side AI Upscaling:</strong> When an operator prepares a lower-resolution wallpaper in Admin Studio, optional local browser-based AI upscaling using <strong>Real-ESRGAN</strong> (ONNX Runtime Web via WebGPU/WASM) may run strictly on the administrator's device. Visitor devices never run AI upscaling.</li>
+                <li><strong>GitHub Repository Storage:</strong> Published wallpapers, compressed previews, resolution variants, Markdown records, and site configuration files are stored and synchronized to our connected GitHub repository (<code>54RD4R/walldrop-site</code>, <code>main</code> branch) using authenticated server-side GitHub API requests. GitHub tokens are never exposed in client-side scripts.</li>
+              </ul>
+            </section>
+
+            <section id="third-party-services">
+              <h2>G. Third-Party Services</h2>
+              <p>To operate {{ settings.title }} reliably, we rely on the following third-party infrastructure and API providers, each governed by its own privacy policy and terms:</p>
+              <ul>
+                <li><strong>Pinterest (Official API v5 &amp; OAuth 2.0):</strong> Used strictly by the administrator inside Admin Studio under <code>boards:read</code> and <code>pins:read</code> permissions.</li>
+                <li><strong>GitHub:</strong> Hosts the <code>54RD4R/walldrop-site</code> repository used for server-side asset storage and content management.</li>
+                <li><strong>Cloudflare (Workers / Pages):</strong> Provides DNS, TLS/HTTPS delivery, edge routing, and standard edge security logging.</li>
+                <li><strong>Google Analytics:</strong> Provides aggregated, non-advertising traffic measurement (<code>{{ site.GA_ID }}</code>).</li>
+                <li><strong>Web3Forms:</strong> Processes voluntary messages submitted through our <a href="/contact/">Contact form</a>.</li>
+                <li><strong>Google Fonts:</strong> Delivers <em>Space Grotesk</em> and <em>Inter</em> web fonts used in the site stylesheet.</li>
+              </ul>
+              <p>References to these services describe technical functionality only and do not imply any sponsorship, partnership, certification, or endorsement by any third-party provider.</p>
+            </section>
+
+            <section id="data-security">
+              <h2>H. Data Security</h2>
+              <p>We apply practical technical and organizational safeguards appropriate to the limited data we handle:</p>
+              <ul>
+                <li>All Pinterest OAuth access and refresh tokens are encrypted at rest on the server using <strong>AES-256-GCM</strong> with restricted file permissions (<code>0600</code>) outside public build outputs.</li>
+                <li>Administrative routes require server-side passcode authentication backed by HMAC-SHA256 signed session tokens and constant-time comparison checks.</li>
+                <li>API credentials (such as Pinterest App ID/Secret and GitHub Personal Access Tokens) are kept strictly in server-side environment variables and are never transmitted to public visitors.</li>
+                <li>HTTPS/TLS encryption protects traffic between visitors, our application server, and third-party APIs.</li>
+              </ul>
+              <p>While we take reasonable steps to protect information against unauthorized access or disclosure, no method of internet transmission or electronic storage is completely risk-free.</p>
+            </section>
+
+            <section id="data-retention-and-deletion">
+              <h2>I. Data Retention and Deletion</h2>
+              <ul>
+                <li><strong>Browser Preferences &amp; Favorites:</strong> Stored locally in your browser's <code>localStorage</code> until you remove saved items or clear your browser site data.</li>
+                <li><strong>Contact &amp; Copyright Correspondence:</strong> Messages sent via our contact form or email are retained only as long as reasonably needed to respond to your inquiry, fulfill removal/DMCA requests, or maintain required records.</li>
+                <li><strong>Analytics &amp; Server Logs:</strong> Aggregated analytics data is retained according to our Google Analytics property configuration, and edge request logs follow standard Cloudflare operational retention periods.</li>
+                <li><strong>Pinterest OAuth Tokens &amp; Board Configuration:</strong> Retained only while the operator keeps Pinterest connected in Admin Studio. Clicking <strong>Disconnect</strong> immediately removes encrypted OAuth tokens and clears stored Pinterest account and board selection state.</li>
+              </ul>
+            </section>
+
+            <section id="user-privacy-rights">
+              <h2>J. User Privacy Rights</h2>
+              <p>Depending on your location (including under the European Economic Area's GDPR, the UK GDPR, California's CCPA/CPRA, and comparable privacy laws), you may have rights regarding your personal information, including the right to:</p>
+              <ul>
+                <li>Request confirmation of whether we hold personal data you submitted (for instance, via contact email) and request access, correction, or deletion of that correspondence.</li>
+                <li>Opt out of Google Analytics measurement using browser privacy controls, cookie settings, or Google's <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener noreferrer">Analytics Opt-out Browser Add-on</a>.</li>
+                <li>Clear locally saved preferences (<code>walldrop_device</code> and <code>walldrop_favorites</code>) directly in your browser settings at any time.</li>
+                <li>Confirm that {{ settings.title }} does <strong>not</strong> sell your personal information or share it for cross-context behavioral advertising.</li>
+              </ul>
+              <p>Creators or rights holders who wish to request attribution updates, content review, or removal of any image or Pin-derived entry may contact us at <a href="mailto:{{ settings.contactEmail }}">{{ settings.contactEmail }}</a> or submit a notice via our <a href="/dmca/">DMCA Policy</a> page.</p>
+            </section>
+
+            <section id="childrens-privacy">
+              <h2>K. Children's Privacy</h2>
+              <p>{{ settings.title }} is a general-audience wallpaper website and is not directed to children under the age of 13 (or the equivalent minimum age of digital consent in your jurisdiction). We do not knowingly collect personal information from children. If you believe a child has submitted personal information through our contact form or email, please contact us at <a href="mailto:{{ settings.contactEmail }}">{{ settings.contactEmail }}</a> and we will promptly delete it.</p>
+            </section>
+
+            <section id="policy-updates">
+              <h2>L. Policy Updates</h2>
+              <p>We may update this Privacy Policy from time to time to reflect operational updates, changes to our Pinterest API v5 workflow as additional import and review stages launch, or applicable legal requirements. Whenever we make changes, we will publish the updated text on this page and revise the "Last updated" date at the top.</p>
+            </section>
+
+            <section id="contact-information">
+              <h2>M. Contact Information</h2>
+              <p>If you have any questions, privacy requests, token/data deletion inquiries, or concerns about this Privacy Policy or our Pinterest API integration, please reach out directly:</p>
+              <ul>
+                <li><strong>Website / Operator:</strong> {{ settings.title }} (operated by {{ site.operator }})</li>
+                <li><strong>Email:</strong> <a href="mailto:{{ settings.contactEmail }}">{{ settings.contactEmail }}</a></li>
+                <li><strong>Jurisdiction:</strong> {{ site.jurisdiction }}</li>
+                <li><strong>Contact Form:</strong> <a href="/contact/">{{ settings.title }} Contact Page</a></li>
+                <li><strong>Copyright / Takedowns:</strong> <a href="/dmca/">{{ settings.title }} DMCA Policy</a></li>
+              </ul>
+            </section>
+
+          </div>
+
+          <div class="legal-footer-actions">
+            <a href="/" class="btn btn-primary">Back to Home</a>
+            <a href="/terms/" class="btn legal-btn-outline">Terms of Use</a>
+            <a href="/dmca/" class="btn legal-btn-outline">DMCA Policy</a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>

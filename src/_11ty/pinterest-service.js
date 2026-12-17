@@ -17,7 +17,10 @@ const PINTEREST_SCOPES = ["boards:read", "pins:read"];
 const PINTEREST_CALLBACK_PATH = "/api/admin/pinterest/callback";
 const STATE_COOKIE_NAME = "pinterest_oauth_nonce";
 
-const CACHE_DIR = path.join(process.cwd(), ".cache", "pinterest");
+const CACHE_BASE_DIR = path.resolve(
+  (process.env.WALLDROP_CACHE_DIR && process.env.WALLDROP_CACHE_DIR.trim()) || path.join(process.cwd(), ".cache")
+);
+const CACHE_DIR = path.join(CACHE_BASE_DIR, "pinterest");
 const CREDS_PATH = path.join(CACHE_DIR, "credentials.enc.json");
 const MASTER_KEY_PATH = path.join(CACHE_DIR, "master.key");
 const CONFIG_PATH = path.join(CACHE_DIR, "config.json");

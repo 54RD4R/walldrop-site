@@ -1,0 +1,12 @@
+node_modules/
+_site/
+.cache/
+.env
+.env.*
+!.env.example
+.git/
+.aistudio/
+drafts/
+*.log
+.DS_Store
+Thumbs.db
