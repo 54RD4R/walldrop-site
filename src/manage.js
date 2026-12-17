@@ -185,6 +185,27 @@
   const orphanSyncGithub = document.getElementById("orphan-sync-github");
   const missingBadge = document.getElementById("missing-badge");
 
+  // Pinterest Import controls (Stage 1)
+  const pinConnectBtn = document.getElementById("pin-connect-btn");
+  const pinDisconnectBtn = document.getElementById("pin-disconnect-btn");
+  const pinSyncBtn = document.getElementById("pin-sync-btn");
+  const pinStatusBadge = document.getElementById("pin-status-badge");
+  const pinAccountDesc = document.getElementById("pin-account-desc");
+  const pinTokenMeta = document.getElementById("pin-token-meta");
+  const pinCallbackUriEl = document.getElementById("pin-callback-uri");
+  const pinBoardBadge = document.getElementById("pin-board-badge");
+  const pinBoardSelect = document.getElementById("pin-board-select");
+  const pinRefreshBoardsBtn = document.getElementById("pin-refresh-boards-btn");
+  const pinLoadMoreBoardsBtn = document.getElementById("pin-load-more-boards-btn");
+  const pinScheduleEnabled = document.getElementById("pin-schedule-enabled");
+  const pinScheduleInterval = document.getElementById("pin-schedule-interval");
+  const pinSaveConfigBtn = document.getElementById("pin-save-config-btn");
+  const pinScheduleNote = document.getElementById("pin-schedule-note");
+  let pinterestBoardsCache = [];
+  let pinterestBoardsBookmark = null;
+  let pinterestPopupRef = null;
+  let pinterestPopupPoll = null;
+
   // App state
   let allItems = [];
   let allArticles = [];
@@ -256,6 +277,7 @@
     tabPanels.forEach((panel) => {
       panel.hidden = panel.dataset.tabPanel !== tab;
     });
+    if (tab === "pinterest") loadPinterestStatus();
     if (tab === "articles" && !allArticles.length) loadArticles();
     if (tab === "settings") loadSettings();
     if (tab === "assets") loadAssetHealth();
@@ -2075,6 +2097,285 @@
   });
 
   // ==========================================================
+  // Pinterest Import (Stage 1: OAuth, Status & Board Selection)
+  // ==========================================================
+  function renderPinterestStatus(st) {
+    if (!pinStatusBadge) return;
+    if (pinCallbackUriEl) {
+      pinCallbackUriEl.textContent = `${window.location.origin}/api/admin/pinterest/callback`;
+    }
+
+    if (!st.configured) {
+      pinStatusBadge.textContent = "Keys Required";
+      pinStatusBadge.className = "admin-badge is-warn";
+      pinAccountDesc.textContent =
+        "Set PINTEREST_APP_ID and PINTEREST_APP_SECRET in server environment secrets, register the Callback URI above in your Pinterest Developer App, then click Connect Pinterest.";
+    } else if (st.connected) {
+      const handle = st.account && st.account.username ? `@${st.account.username}` : "Authenticated";
+      const acctType = st.account && st.account.accountType ? ` (${st.account.accountType})` : "";
+      pinStatusBadge.textContent = `Connected · ${handle}`;
+      pinStatusBadge.className = "admin-badge is-ok";
+      pinAccountDesc.textContent = `Connected to Pinterest account ${handle}${acctType} with scopes: ${(st.scopes || []).join(", ")}.`;
+    } else {
+      pinStatusBadge.textContent = "Not Connected";
+      pinStatusBadge.className = "admin-badge";
+      pinAccountDesc.textContent = "Click Connect Pinterest to authorize read-only board and Pin discovery.";
+    }
+
+    if (pinTokenMeta) {
+      if (st.connected) {
+        const expText = st.tokenExpiresAt ? new Date(st.tokenExpiresAt).toLocaleDateString() : "unknown";
+        const refreshText = st.hasRefreshToken ? "auto-refresh enabled" : "no refresh token";
+        pinTokenMeta.textContent = `Encrypted token stored server-side (${st.encryptionMode} key · expires ${expText} · ${refreshText}).`;
+      } else {
+        pinTokenMeta.textContent = "Credentials stay encrypted on the server and are never committed to GitHub.";
+      }
+    }
+
+    if (pinDisconnectBtn) pinDisconnectBtn.hidden = !st.connected;
+    if (pinConnectBtn) pinConnectBtn.textContent = st.connected ? "Reconnect Pinterest" : "Connect Pinterest";
+    if (pinBoardSelect) pinBoardSelect.disabled = !st.connected;
+    if (pinRefreshBoardsBtn) pinRefreshBoardsBtn.disabled = !st.connected;
+    if (pinSaveConfigBtn) pinSaveConfigBtn.disabled = !st.connected;
+
+    if (st.selectedBoard && st.selectedBoard.id) {
+      pinBoardBadge.textContent = `${st.selectedBoard.name} (${st.selectedBoard.pinCount || 0} Pins)`;
+      pinBoardBadge.className = "admin-badge is-ok";
+    } else {
+      pinBoardBadge.textContent = "None selected";
+      pinBoardBadge.className = "admin-badge";
+    }
+
+    if (st.schedule) {
+      if (pinScheduleEnabled) pinScheduleEnabled.checked = Boolean(st.schedule.enabled);
+      if (pinScheduleInterval && st.schedule.intervalMinutes) {
+        const val = String(st.schedule.intervalMinutes);
+        if (Array.from(pinScheduleInterval.options).some((o) => o.value === val)) {
+          pinScheduleInterval.value = val;
+        }
+      }
+      if (pinScheduleNote) {
+        pinScheduleNote.textContent = st.schedulingNote || "";
+      }
+      const lastSyncEl = document.getElementById("pin-kpi-lastsync");
+      if (lastSyncEl) {
+        lastSyncEl.textContent = st.schedule.lastSuccessAt
+          ? new Date(st.schedule.lastSuccessAt).toLocaleString()
+          : "Never";
+      }
+    }
+
+    const stats = st.stats || {};
+    const setKpi = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = String(val ?? 0);
+    };
+    setKpi("pin-kpi-total", stats.totalDiscovered);
+    setKpi("pin-kpi-pending", stats.pendingReview);
+    setKpi("pin-kpi-imported", stats.alreadyImported);
+    setKpi("pin-kpi-failed", stats.failed);
+  }
+
+  function renderBoardsDropdown(selectedBoardId) {
+    if (!pinBoardSelect) return;
+    if (!pinterestBoardsCache.length) {
+      pinBoardSelect.innerHTML = '<option value="">No boards found (click Refresh Boards)</option>';
+      return;
+    }
+    const opts = ['<option value="">— Select a Pinterest board —</option>'];
+    for (const b of pinterestBoardsCache) {
+      const sel = selectedBoardId && b.id === selectedBoardId ? " selected" : "";
+      opts.push(
+        `<option value="${escapeHtml(b.id)}"${sel}>${escapeHtml(b.name)} (${b.pinCount} Pins · ${escapeHtml(b.privacy)})</option>`
+      );
+    }
+    pinBoardSelect.innerHTML = opts.join("");
+  }
+
+  async function loadPinterestBoards({ append = false, selectedBoardId = null } = {}) {
+    if (!pinRefreshBoardsBtn) return;
+    pinRefreshBoardsBtn.disabled = true;
+    pinRefreshBoardsBtn.textContent = "Loading...";
+    try {
+      const qs = append && pinterestBoardsBookmark ? `?bookmark=${encodeURIComponent(pinterestBoardsBookmark)}` : "";
+      const res = await fetch(`/api/admin/pinterest/boards${qs}`, { headers: authHeaders() });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || "Failed to load boards");
+      if (append) {
+        pinterestBoardsCache = pinterestBoardsCache.concat(data.boards || []);
+      } else {
+        pinterestBoardsCache = data.boards || [];
+      }
+      pinterestBoardsBookmark = data.bookmark || null;
+      if (pinLoadMoreBoardsBtn) pinLoadMoreBoardsBtn.hidden = !pinterestBoardsBookmark;
+      renderBoardsDropdown(selectedBoardId || (pinBoardSelect && pinBoardSelect.value) || null);
+    } catch (err) {
+      showToast(err.message, true);
+    } finally {
+      pinRefreshBoardsBtn.disabled = false;
+      pinRefreshBoardsBtn.textContent = "Refresh Boards";
+    }
+  }
+
+  async function loadPinterestStatus() {
+    if (!pinStatusBadge) return;
+    try {
+      const res = await fetch("/api/admin/pinterest/status", { headers: authHeaders() });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || "Failed to load Pinterest status");
+      renderPinterestStatus(data);
+      if (data.connected) {
+        if (!pinterestBoardsCache.length) {
+          await loadPinterestBoards({ selectedBoardId: data.selectedBoard && data.selectedBoard.id });
+        } else {
+          renderBoardsDropdown(data.selectedBoard && data.selectedBoard.id);
+        }
+      } else {
+        pinterestBoardsCache = [];
+        pinterestBoardsBookmark = null;
+        if (pinLoadMoreBoardsBtn) pinLoadMoreBoardsBtn.hidden = true;
+        if (pinBoardSelect) pinBoardSelect.innerHTML = '<option value="">Connect Pinterest to load boards...</option>';
+      }
+    } catch (err) {
+      pinStatusBadge.textContent = "Error";
+      pinStatusBadge.className = "admin-badge is-error";
+      pinAccountDesc.textContent = err.message;
+    }
+  }
+
+  function clearPopupWatcher() {
+    if (pinterestPopupPoll) {
+      clearInterval(pinterestPopupPoll);
+      pinterestPopupPoll = null;
+    }
+    pinterestPopupRef = null;
+  }
+
+  window.addEventListener("message", async (event) => {
+    if (event.origin !== window.location.origin) return;
+    if (!event.data || typeof event.data !== "object") return;
+    if (event.data.type !== "OAUTH_AUTH_SUCCESS" && event.data.type !== "OAUTH_AUTH_ERROR") return;
+
+    clearPopupWatcher();
+    if (pinConnectBtn) {
+      pinConnectBtn.disabled = false;
+      pinConnectBtn.textContent = "Connect Pinterest";
+    }
+    if (event.data.type === "OAUTH_AUTH_SUCCESS") {
+      showToast("Pinterest account connected cleanly.");
+      pinterestBoardsCache = [];
+      await loadPinterestStatus();
+    } else {
+      showToast(event.data.error || "Pinterest authentication failed.", true);
+    }
+  });
+
+  if (pinConnectBtn) {
+    pinConnectBtn.addEventListener("click", async () => {
+      pinConnectBtn.disabled = true;
+      pinConnectBtn.textContent = "Opening Pinterest...";
+      try {
+        const res = await fetch("/api/admin/pinterest/auth-url", {
+          headers: authHeaders(),
+          credentials: "include",
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok || !data.url) {
+          throw new Error(data.error || "Could not start Pinterest OAuth.");
+        }
+        const popup = window.open(data.url, "pinterest_oauth", "width=600,height=720");
+        if (!popup) {
+          throw new Error("Popup was blocked by your browser. Allow popups for this site and click Connect Pinterest again.");
+        }
+        pinterestPopupRef = popup;
+        clearPopupWatcher();
+        pinterestPopupRef = popup;
+        pinterestPopupPoll = setInterval(async () => {
+          if (!pinterestPopupRef || pinterestPopupRef.closed) {
+            clearPopupWatcher();
+            pinConnectBtn.disabled = false;
+            await loadPinterestStatus();
+          }
+        }, 600);
+      } catch (err) {
+        pinConnectBtn.disabled = false;
+        pinConnectBtn.textContent = "Connect Pinterest";
+        showToast(err.message, true);
+      }
+    });
+  }
+
+  if (pinDisconnectBtn) {
+    pinDisconnectBtn.addEventListener("click", async () => {
+      pinDisconnectBtn.disabled = true;
+      try {
+        const res = await fetch("/api/admin/pinterest/disconnect", {
+          method: "POST",
+          headers: authHeaders(),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || "Disconnect failed");
+        pinterestBoardsCache = [];
+        renderPinterestStatus(data);
+        showToast("Disconnected Pinterest account and cleared stored tokens.");
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        pinDisconnectBtn.disabled = false;
+      }
+    });
+  }
+
+  if (pinRefreshBoardsBtn) {
+    pinRefreshBoardsBtn.addEventListener("click", () => loadPinterestBoards({ append: false }));
+  }
+  if (pinLoadMoreBoardsBtn) {
+    pinLoadMoreBoardsBtn.addEventListener("click", () => loadPinterestBoards({ append: true }));
+  }
+
+  if (pinSaveConfigBtn) {
+    pinSaveConfigBtn.addEventListener("click", async () => {
+      const boardId = pinBoardSelect ? pinBoardSelect.value : "";
+      const selectedBoardObj = pinterestBoardsCache.find((b) => b.id === boardId) || null;
+      pinSaveConfigBtn.disabled = true;
+      pinSaveConfigBtn.textContent = "Saving...";
+      try {
+        const res = await fetch("/api/admin/pinterest/config", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", ...authHeaders() },
+          body: JSON.stringify({
+            board: selectedBoardObj
+              ? {
+                  id: selectedBoardObj.id,
+                  name: selectedBoardObj.name,
+                  privacy: selectedBoardObj.privacy,
+                  pinCount: selectedBoardObj.pinCount,
+                }
+              : null,
+            schedule: {
+              enabled: Boolean(pinScheduleEnabled && pinScheduleEnabled.checked),
+              intervalMinutes: Number((pinScheduleInterval && pinScheduleInterval.value) || 60),
+            },
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || "Failed to save Pinterest settings");
+        renderPinterestStatus(data);
+        showToast(
+          selectedBoardObj
+            ? `Saved Pinterest board "${selectedBoardObj.name}" and schedule preferences.`
+            : "Saved Pinterest schedule preferences."
+        );
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        pinSaveConfigBtn.disabled = false;
+        pinSaveConfigBtn.textContent = "Save Board & Schedule";
+      }
+    });
+  }
+
+  // ==========================================================
   // Boot Sequence
   // ==========================================================
   async function loadAllInitialData() {
@@ -2083,7 +2384,7 @@
     const params = new URLSearchParams(window.location.search);
     const reqTab = params.get("tab");
     const reqSlug = params.get("slug");
-    if (reqTab && ["wallpapers", "articles", "settings", "assets"].includes(reqTab)) {
+    if (reqTab && ["wallpapers", "pinterest", "articles", "settings", "assets"].includes(reqTab)) {
       switchTab(reqTab);
     }
     if (reqSlug) {

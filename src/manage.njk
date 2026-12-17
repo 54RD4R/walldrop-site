@@ -102,6 +102,7 @@ eleventyExcludeFromCollections: true
       <!-- Workspace Tabs -->
       <div class="admin-tabs-bar" role="tablist" aria-label="Admin sections">
         <button type="button" class="admin-tab is-active" role="tab" aria-selected="true" data-admin-tab="wallpapers">Wallpapers</button>
+        <button type="button" class="admin-tab" role="tab" aria-selected="false" data-admin-tab="pinterest">Pinterest Import</button>
         <button type="button" class="admin-tab" role="tab" aria-selected="false" data-admin-tab="articles">Articles &amp; Guides</button>
         <button type="button" class="admin-tab" role="tab" aria-selected="false" data-admin-tab="settings">Settings &amp; Categories</button>
         <button type="button" class="admin-tab" role="tab" aria-selected="false" data-admin-tab="assets">Assets &amp; Health</button>
@@ -328,6 +329,79 @@ eleventyExcludeFromCollections: true
         <!-- Library List -->
         <div class="admin-list" id="admin-list">
           <p class="page-desc">Loading wallpaper library...</p>
+        </div>
+      </div>
+
+      <!-- ================= TAB 1B: PINTEREST IMPORT ================= -->
+      <div class="admin-panel" id="tab-pinterest" data-tab-panel="pinterest" hidden>
+        <div class="admin-sub-header">
+          <div>
+            <h2>Pinterest Import</h2>
+            <p class="admin-card-sub">Connect Pinterest API v5 (<code>boards:read</code>, <code>pins:read</code>), pick a source board, and manage scheduled checks before manual review &amp; publishing.</p>
+          </div>
+          <div class="admin-toolbar-right">
+            <button type="button" class="btn btn-primary" id="pin-connect-btn">Connect Pinterest</button>
+            <button type="button" class="btn admin-btn-ghost" id="pin-disconnect-btn" hidden>Disconnect</button>
+            <button type="button" class="btn admin-btn-ghost" id="pin-sync-btn" disabled title="Board sync and Pin retrieval are wired in Stage 2">Manual Sync</button>
+          </div>
+        </div>
+
+        <div class="admin-settings-grid">
+          <div class="admin-card">
+            <div class="admin-card-head">
+              <h3>Pinterest Account &amp; OAuth Status</h3>
+              <span class="admin-badge" id="pin-status-badge">Checking</span>
+            </div>
+            <p class="admin-card-sub" id="pin-account-desc">Checking Pinterest connection status...</p>
+            <p class="admin-hint" id="pin-token-meta" style="margin-top: 8px;"></p>
+            <p class="admin-hint" style="margin-top: 8px;">OAuth Redirect URI: <code id="pin-callback-uri"></code></p>
+          </div>
+
+          <div class="admin-card">
+            <div class="admin-card-head">
+              <h3>Selected Board &amp; Sync Schedule</h3>
+              <span class="admin-badge" id="pin-board-badge">None selected</span>
+            </div>
+
+            <div class="admin-gh-row" style="margin-bottom: 10px;">
+              <select id="pin-board-select" class="admin-input" aria-label="Pinterest board" disabled>
+                <option value="">Connect Pinterest to load boards...</option>
+              </select>
+              <button type="button" class="btn admin-btn-ghost" id="pin-refresh-boards-btn" disabled>Refresh Boards</button>
+              <button type="button" class="btn admin-btn-ghost" id="pin-load-more-boards-btn" hidden>Load More</button>
+            </div>
+
+            <div class="admin-gh-row" style="align-items: center; margin-bottom: 8px;">
+              <label class="admin-check">
+                <input type="checkbox" id="pin-schedule-enabled"> Enable scheduled checks
+              </label>
+              <select id="pin-schedule-interval" class="admin-input" aria-label="Sync interval" style="flex: 0 1 180px;">
+                <option value="15">Every 15 minutes</option>
+                <option value="30">Every 30 minutes</option>
+                <option value="60" selected>Every 60 minutes (Default)</option>
+                <option value="120">Every 2 hours</option>
+                <option value="360">Every 6 hours</option>
+              </select>
+              <button type="button" class="btn btn-primary" id="pin-save-config-btn" disabled>Save Board &amp; Schedule</button>
+            </div>
+            <p class="admin-hint" id="pin-schedule-note"></p>
+          </div>
+        </div>
+
+        <div class="admin-kpi-grid">
+          <div class="admin-kpi-card"><span class="admin-kpi-label">Total Pins Discovered</span><strong class="admin-kpi-val admin-tabular" id="pin-kpi-total">0</strong></div>
+          <div class="admin-kpi-card"><span class="admin-kpi-label">Pending Review</span><strong class="admin-kpi-val admin-tabular" id="pin-kpi-pending">0</strong></div>
+          <div class="admin-kpi-card"><span class="admin-kpi-label">Already Imported</span><strong class="admin-kpi-val admin-tabular" id="pin-kpi-imported">0</strong></div>
+          <div class="admin-kpi-card"><span class="admin-kpi-label">Failed / Unavailable</span><strong class="admin-kpi-val admin-tabular" id="pin-kpi-failed">0</strong></div>
+          <div class="admin-kpi-card"><span class="admin-kpi-label">Last Successful Sync</span><strong class="admin-kpi-val admin-tabular" id="pin-kpi-lastsync" style="font-size: 14px;">Never</strong></div>
+        </div>
+
+        <div class="admin-card" style="margin-top: 18px;">
+          <div class="admin-card-head">
+            <h3>Pending Review Queue</h3>
+            <span class="admin-badge">Stage 2–3 next</span>
+          </div>
+          <p class="admin-card-sub" id="pin-queue-placeholder">Once your Pinterest account and board are connected here, Stage 2 will retrieve eligible Pins into Pending Review with duplicate detection before any approval or publishing.</p>
         </div>
       </div>
 

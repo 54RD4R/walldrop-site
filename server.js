@@ -59,6 +59,22 @@ const {
   findDuplicateLocalAsset,
   getAssetRefCount,
 } = require("./src/_11ty/admin-store.js");
+const {
+  PINTEREST_CALLBACK_PATH,
+  STATE_COOKIE_NAME,
+  parseCookies,
+  getPinterestRedirectUri,
+  getAppCredentials,
+  createOAuthState,
+  consumeOAuthState,
+  buildAuthorizeUrl,
+  exchangeAuthorizationCode,
+  disconnectAccount,
+  listBoards,
+  updateConfig,
+  getPinterestStatus,
+  renderOAuthCallbackHtml,
+} = require("./src/_11ty/pinterest-service.js");
 
 const PORT = Number(process.env.PORT || 3000);
 const SITE_DIR = path.join(__dirname, "_site");
@@ -67,6 +83,8 @@ const CLAIMED_AUTH_PATH = path.join(__dirname, ".cache", "admin-auth.json");
 const ALLOWED_DECODED_FORMATS = new Set(["png", "jpeg", "webp", "avif"]);
 
 const app = express();
+// Trust Nginx upstream TLS headers (X-Forwarded-Proto: https) so Secure; SameSite=None cookies work cleanly
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "4mb" }));
 
 function constantTimeMatch(a, b) {
@@ -374,6 +392,8 @@ app.get("/api/capabilities", (_req, res) => {
     githubRepo: repo,
     githubBranch: branch,
     githubServerTokenConfigured: Boolean(process.env.GITHUB_TOKEN && process.env.GITHUB_TOKEN.trim()),
+    pinterestConfigured: getAppCredentials().configured,
+    pinterestRedirectUri: getPinterestRedirectUri(),
     adminAuthRequired: true,
     adminNeedsSetup: isAdminSetupPending(),
   });
@@ -1693,6 +1713,101 @@ app.post("/api/admin/cache/rebuild", resolveAdminContext, async (_req, res) => {
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// ==========================================================
+// Stage 1: Pinterest OAuth 2.0, Account Status & Board Config
+// ==========================================================
+const PINTEREST_STATE_COOKIE_OPTS = {
+  httpOnly: true,
+  secure: true,
+  sameSite: "none",
+  path: PINTEREST_CALLBACK_PATH,
+};
+
+app.get("/api/admin/pinterest/auth-url", resolveAdminContext, (_req, res) => {
+  try {
+    const { state, nonce } = createOAuthState();
+    const url = buildAuthorizeUrl(state);
+    res.cookie(STATE_COOKIE_NAME, nonce, {
+      ...PINTEREST_STATE_COOKIE_OPTS,
+      maxAge: 10 * 60 * 1000,
+    });
+    return res.json({ ok: true, url, redirectUri: getPinterestRedirectUri() });
+  } catch (err) {
+    return res.status(err.status || 500).json({ ok: false, error: err.message });
+  }
+});
+
+app.get([PINTEREST_CALLBACK_PATH, `${PINTEREST_CALLBACK_PATH}/`], async (req, res) => {
+  const errParam = typeof req.query.error === "string" ? req.query.error : "";
+  const errDesc = typeof req.query.error_description === "string" ? req.query.error_description : "";
+  const code = typeof req.query.code === "string" ? req.query.code : "";
+  const state = typeof req.query.state === "string" ? req.query.state : "";
+  const cookies = parseCookies(req.headers.cookie);
+  const stateNonce = cookies[STATE_COOKIE_NAME] || "";
+
+  res.clearCookie(STATE_COOKIE_NAME, PINTEREST_STATE_COOKIE_OPTS);
+
+  if (errParam) {
+    return res.status(400).type("html").send(renderOAuthCallbackHtml(false, errDesc || errParam));
+  }
+  if (!code || !consumeOAuthState(state, stateNonce)) {
+    return res
+      .status(400)
+      .type("html")
+      .send(renderOAuthCallbackHtml(false, "Invalid or expired Pinterest OAuth state. Please try connecting again."));
+  }
+
+  try {
+    await exchangeAuthorizationCode(code);
+    return res.type("html").send(renderOAuthCallbackHtml(true));
+  } catch (err) {
+    console.error("[pinterest:callback] Error:", err.message);
+    return res
+      .status(err.status && err.status < 500 ? err.status : 500)
+      .type("html")
+      .send(renderOAuthCallbackHtml(false, err.message || "Pinterest token exchange failed."));
+  }
+});
+
+app.get("/api/admin/pinterest/status", resolveAdminContext, (_req, res) => {
+  try {
+    return res.json({ ok: true, ...getPinterestStatus() });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.post("/api/admin/pinterest/disconnect", resolveAdminContext, async (_req, res) => {
+  try {
+    await disconnectAccount();
+    return res.json({ ok: true, ...getPinterestStatus() });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.get("/api/admin/pinterest/boards", resolveAdminContext, async (req, res) => {
+  try {
+    const bookmark = req.query.bookmark ? String(req.query.bookmark) : null;
+    const data = await listBoards({ bookmark });
+    return res.json({ ok: true, ...data });
+  } catch (err) {
+    return res.status(err.status || 500).json({ ok: false, error: err.message });
+  }
+});
+
+app.put("/api/admin/pinterest/config", resolveAdminContext, (req, res) => {
+  try {
+    updateConfig({
+      board: req.body && req.body.board !== undefined ? req.body.board : undefined,
+      schedule: req.body && req.body.schedule !== undefined ? req.body.schedule : undefined,
+    });
+    return res.json({ ok: true, ...getPinterestStatus() });
+  } catch (err) {
+    return res.status(err.status || 400).json({ ok: false, error: err.message });
   }
 });
 
