@@ -88,6 +88,16 @@
   const editorUpscaleBtn = document.getElementById("editor-upscale-btn");
   const editorRefreshBtn = document.getElementById("editor-refresh-variants-btn");
   const editorSaveBtn = document.getElementById("editor-save-btn");
+  const aiMetaBox = document.getElementById("ai-meta-box");
+  const aiMetaBadge = document.getElementById("ai-meta-badge");
+  const aiMetaSubtitle = document.getElementById("ai-meta-subtitle");
+  const aiGenerateMetaBtn = document.getElementById("ai-generate-meta-btn");
+  const aiMetaStatus = document.getElementById("ai-meta-status");
+  const aiMetaConfidence = document.getElementById("ai-meta-confidence");
+  const aiMetaFlags = document.getElementById("ai-meta-flags");
+  const aiMetaFlagsText = document.getElementById("ai-meta-flags-text");
+  const aiApplyFlagsBtn = document.getElementById("ai-apply-flags-btn");
+  let lastAiFlagSuggestion = null;
 
   // Bulk upload controls
   const bulkPanel = document.getElementById("admin-bulk-panel");
@@ -365,6 +375,7 @@
     titleEl: wpDropTitle,
     metaEl: wpDropMeta,
     onInspected: ({ file, width, height }) => {
+      resetAiMetaFeedback();
       if (modeInput.value === "create") {
         const nextCat = height > width ? "mobile" : "desktop";
         fCategory.value = nextCat;
@@ -511,6 +522,17 @@
         ghBadge.className = "admin-badge is-ok";
         ghDesc.textContent = `Connected via server secret to ${capabilities.githubRepo} (${capabilities.githubBranch}).`;
       }
+      if (aiMetaBadge && aiMetaSubtitle) {
+        if (capabilities.aiMetadataAvailable) {
+          aiMetaBadge.textContent = "Gemini Ready";
+          aiMetaBadge.className = "admin-badge is-ok";
+          aiMetaSubtitle.textContent = `Visual analysis enabled (${capabilities.aiMetadataModel || "gemini-4-hydrogen"}). Populates fields for review without auto-saving.`;
+        } else {
+          aiMetaBadge.textContent = "API Key Needed";
+          aiMetaBadge.className = "admin-badge is-warn";
+          aiMetaSubtitle.textContent = "Set GEMINI_API_KEY in Railway backend environment variables to enable AI metadata generation.";
+        }
+      }
       syncAuthGateCopy();
     } catch {
       aiBadge.textContent = "Static Mode";
@@ -638,6 +660,178 @@
     metaEl.textContent = defaultMeta;
   }
 
+  function resetAiMetaFeedback() {
+    lastAiFlagSuggestion = null;
+    if (aiMetaStatus) {
+      aiMetaStatus.hidden = true;
+      aiMetaStatus.textContent = "";
+      aiMetaStatus.className = "admin-ai-meta-status";
+    }
+    if (aiMetaConfidence) {
+      aiMetaConfidence.hidden = true;
+      aiMetaConfidence.textContent = "";
+    }
+    if (aiMetaFlags) {
+      aiMetaFlags.hidden = true;
+    }
+    if (aiMetaFlagsText) {
+      aiMetaFlagsText.textContent = "";
+    }
+    if (aiGenerateMetaBtn) {
+      aiGenerateMetaBtn.disabled = false;
+      aiGenerateMetaBtn.textContent = "Generate All Details with AI";
+    }
+  }
+
+  function showAiMetaStatus(message, tone = "info") {
+    if (!aiMetaStatus) return;
+    aiMetaStatus.hidden = false;
+    aiMetaStatus.textContent = message;
+    aiMetaStatus.className = `admin-ai-meta-status is-${tone}`;
+  }
+
+  function applyAiGeneratedMetadata(meta) {
+    if (!meta || typeof meta !== "object") return;
+    const isEdit = modeInput.value === "edit";
+
+    if (meta.title) fTitle.value = meta.title;
+    if (!isEdit && meta.slug) {
+      fSlug.value = meta.slug;
+    }
+
+    const nextCategory = meta.category === "mobile" ? "mobile" : "desktop";
+    fCategory.value = nextCategory;
+    populateSubcategories(nextCategory, meta.subcategory);
+
+    if (Array.isArray(meta.tags)) {
+      fTags.value = meta.tags.join(", ");
+    }
+    if (meta.imageAlt) fAlt.value = meta.imageAlt;
+    if (meta.body) fBody.value = meta.body;
+    if (meta.seoTitle !== undefined) fSeoTitle.value = meta.seoTitle;
+    if (meta.seoDescription !== undefined) fSeoDesc.value = meta.seoDescription;
+
+    if (aiMetaConfidence) {
+      if (meta.categoryConfidence === "low") {
+        const parts = [
+          `Low-confidence category fit: assigned closest existing "${meta.subcategory}" (${nextCategory}).`,
+        ];
+        if (meta.suggestedCategory) {
+          parts.push(`Suggested future category: "${meta.suggestedCategory}" (not created automatically).`);
+        }
+        if (meta.confidenceReason) {
+          parts.push(meta.confidenceReason);
+        }
+        aiMetaConfidence.textContent = parts.join(" ");
+        aiMetaConfidence.hidden = false;
+      } else {
+        aiMetaConfidence.hidden = true;
+        aiMetaConfidence.textContent = "";
+      }
+    }
+
+    lastAiFlagSuggestion = {
+      featured: Boolean(meta.featuredRecommended),
+      trending: Boolean(meta.trendingRecommended),
+    };
+
+    if (aiMetaFlags && aiMetaFlagsText) {
+      const recLabels = [];
+      if (meta.featuredRecommended) recLabels.push("Featured in Hero");
+      if (meta.trendingRecommended) recLabels.push("Trending Now");
+
+      if (recLabels.length > 0) {
+        const reason = meta.recommendationReason ? ` — ${meta.recommendationReason}` : "";
+        aiMetaFlagsText.textContent = `AI editorial suggestion: consider enabling ${recLabels.join(" + ")}${reason}. Left unchecked until you confirm.`;
+        aiMetaFlags.hidden = false;
+      } else {
+        aiMetaFlagsText.textContent = meta.recommendationReason
+          ? `AI editorial suggestion: standard catalog entry (${meta.recommendationReason}).`
+          : "AI editorial suggestion: standard catalog entry (Featured & Trending left unchecked).";
+        aiMetaFlags.hidden = false;
+      }
+      if (aiApplyFlagsBtn) {
+        aiApplyFlagsBtn.hidden = recLabels.length === 0;
+      }
+    }
+  }
+
+  if (aiApplyFlagsBtn) {
+    aiApplyFlagsBtn.addEventListener("click", () => {
+      if (!lastAiFlagSuggestion) return;
+      if (lastAiFlagSuggestion.featured) fFeatured.checked = true;
+      if (lastAiFlagSuggestion.trending) fTrending.checked = true;
+      showToast("Applied AI Featured/Trending suggestions. Review and click Save when ready.");
+    });
+  }
+
+  if (aiGenerateMetaBtn) {
+    aiGenerateMetaBtn.addEventListener("click", async () => {
+      const selectedFile = fFile.files && fFile.files[0];
+      const existingSlug = modeInput.value === "edit" ? origSlugInput.value.trim() : "";
+
+      if (!selectedFile && !existingSlug) {
+        showAiMetaStatus("Select or drop a wallpaper image first before generating metadata.", "error");
+        showToast("Select a wallpaper image first.", true);
+        return;
+      }
+      if (selectedFile && selectedFile.size > GITHUB_MAX_BYTES) {
+        showAiMetaStatus("Selected wallpaper exceeds the 50 MB upload limit.", "error");
+        showToast("Selected wallpaper exceeds the 50 MB file limit.", true);
+        return;
+      }
+
+      const fd = new FormData();
+      if (selectedFile) {
+        fd.append("imageFile", selectedFile);
+      } else if (existingSlug) {
+        fd.append("slug", existingSlug);
+      }
+
+      aiGenerateMetaBtn.disabled = true;
+      aiGenerateMetaBtn.textContent = "Analyzing Image...";
+      if (aiMetaBadge) {
+        aiMetaBadge.textContent = "Analyzing...";
+        aiMetaBadge.className = "admin-badge is-warn";
+      }
+      if (aiMetaConfidence) aiMetaConfidence.hidden = true;
+      if (aiMetaFlags) aiMetaFlags.hidden = true;
+      showAiMetaStatus("Inspecting visual composition, palette, subject, and WallDrop4K taxonomy with Gemini AI...", "loading");
+
+      try {
+        const res = await fetch("/api/admin/wallpapers/analyze-metadata", {
+          method: "POST",
+          headers: authHeaders(),
+          body: fd,
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok || !data.metadata) {
+          throw new Error(data.error || "AI metadata generation failed.");
+        }
+        applyAiGeneratedMetadata(data.metadata);
+        if (aiMetaBadge) {
+          aiMetaBadge.textContent = data.metadata.categoryConfidence === "low" ? "Generated · Review Category" : "Generated";
+          aiMetaBadge.className = data.metadata.categoryConfidence === "low" ? "admin-badge is-warn" : "admin-badge is-ok";
+        }
+        showAiMetaStatus(
+          `Metadata generated using ${data.model || "Gemini"}. Review all fields carefully before clicking Save & Build Variants.`,
+          "success"
+        );
+        showToast("AI metadata generated. Review fields and save when ready.");
+      } catch (err) {
+        if (aiMetaBadge) {
+          aiMetaBadge.textContent = "Error";
+          aiMetaBadge.className = "admin-badge is-error";
+        }
+        showAiMetaStatus(err.message || "AI metadata generation failed.", "error");
+        showToast(err.message || "AI metadata generation failed.", true);
+      } finally {
+        aiGenerateMetaBtn.disabled = false;
+        aiGenerateMetaBtn.textContent = "Generate All Details with AI";
+      }
+    });
+  }
+
   function openCreateEditor() {
     if (bulkPanel) bulkPanel.hidden = true;
     modeInput.value = "create";
@@ -648,9 +842,14 @@
     fSlug.disabled = false;
     fCategory.value = "desktop";
     populateSubcategories("desktop", "4k");
-    if (fStatus) fStatus.value = "published";
+    if (fStatus) fStatus.value = "draft";
     fFile.value = "";
     fSeoOgFile.value = "";
+    resetAiMetaFeedback();
+    if (aiMetaBadge && capabilities) {
+      aiMetaBadge.textContent = capabilities.aiMetadataAvailable ? "Gemini Ready" : "API Key Needed";
+      aiMetaBadge.className = capabilities.aiMetadataAvailable ? "admin-badge is-ok" : "admin-badge is-warn";
+    }
     resetDropzone(
       wpPreviewWrap,
       wpPreviewImg,
@@ -686,6 +885,11 @@
     if (fStatus) fStatus.value = item.status || (item.draft ? "draft" : "published");
     fFile.value = "";
     fSeoOgFile.value = "";
+    resetAiMetaFeedback();
+    if (aiMetaBadge && capabilities) {
+      aiMetaBadge.textContent = capabilities.aiMetadataAvailable ? "Gemini Ready" : "API Key Needed";
+      aiMetaBadge.className = capabilities.aiMetadataAvailable ? "admin-badge is-ok" : "admin-badge is-warn";
+    }
     if (item.imageExists && item.image) {
       wpPreviewImg.src = item.image;
       wpPreviewWrap.hidden = false;

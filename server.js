@@ -75,6 +75,11 @@ const {
   getPinterestStatus,
   renderOAuthCallbackHtml,
 } = require("./src/_11ty/pinterest-service.js");
+const {
+  MetadataAiError,
+  getAiMetadataCapabilities,
+  analyzeWallpaperMetadata,
+} = require("./src/_11ty/metadata-ai-service.js");
 
 const PORT = Number(process.env.PORT || 3000);
 const SITE_DIR = path.join(__dirname, "_site");
@@ -245,6 +250,17 @@ const uploadUpscaled = multer({
   },
 });
 
+const uploadAnalyzeMemory = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: GITHUB_MAX_FILE_BYTES },
+  fileFilter: (_req, file, cb) => {
+    if (/^image\/(jpeg|jpg|png|webp|avif)$/i.test(file.mimetype)) {
+      return cb(null, true);
+    }
+    return cb(new Error("Only PNG, JPG, WebP, or AVIF images are allowed."));
+  },
+});
+
 async function inspectAndDeduplicateUpload(imgFile) {
   if (!imgFile) return { filePath: null, webPath: "", warning: null, deduplicatedFrom: null };
   const stat = fs.statSync(imgFile.path);
@@ -387,6 +403,7 @@ app.get("/api/health", (_req, res) => {
 
 app.get("/api/capabilities", (_req, res) => {
   const upscale = getUpscaleCapabilities();
+  const aiMeta = getAiMetadataCapabilities();
   const { repo, branch } = getRepoConfig();
   res.json({
     upscaleAvailable: upscale.available,
@@ -394,6 +411,8 @@ app.get("/api/capabilities", (_req, res) => {
     upscaleProvider: upscale.provider,
     defaultModel: upscale.defaultModel,
     models: upscale.models,
+    aiMetadataAvailable: aiMeta.available,
+    aiMetadataModel: aiMeta.model,
     storage: upscale.storage,
     githubRepo: repo,
     githubBranch: branch,
@@ -900,6 +919,50 @@ app.get("/api/admin/wallpapers", resolveAdminContext, async (_req, res) => {
     res.status(500).json({ ok: false, error: err.message });
   }
 });
+
+app.post(
+  "/api/admin/wallpapers/analyze-metadata",
+  resolveAdminContext,
+  uploadAnalyzeMemory.single("imageFile"),
+  async (req, res) => {
+    try {
+      let imageBuffer = req.file && req.file.buffer ? req.file.buffer : null;
+
+      if (!imageBuffer && req.body && req.body.slug) {
+        const slug = sanitizeSlug(req.body.slug);
+        if (!slug) {
+          return res.status(400).json({ ok: false, error: "Invalid wallpaper slug." });
+        }
+        const mdPath = resolveConfined(WALLPAPERS_DIR, `${slug}.md`);
+        if (!fs.existsSync(mdPath)) {
+          return res.status(404).json({ ok: false, error: `Wallpaper "${slug}" not found.` });
+        }
+        const parsed = matter.read(mdPath);
+        const imgFsPath = resolveWebAssetPath(parsed.data && parsed.data.image);
+        if (!imgFsPath || !fs.existsSync(imgFsPath)) {
+          return res.status(404).json({ ok: false, error: "Existing wallpaper source image not found." });
+        }
+        imageBuffer = fs.readFileSync(imgFsPath);
+      }
+
+      if (!imageBuffer) {
+        return res.status(400).json({
+          ok: false,
+          error: "Select a wallpaper image first before running AI metadata analysis.",
+        });
+      }
+
+      const result = await analyzeWallpaperMetadata({ imageBuffer });
+      return res.json({ ok: true, ...result });
+    } catch (err) {
+      if (err instanceof MetadataAiError) {
+        return res.status(err.status).json({ ok: false, error: err.message, code: err.code });
+      }
+      console.error("[admin:analyze-metadata] Error:", err.message);
+      return res.status(err.status || 500).json({ ok: false, error: err.message || "AI metadata analysis failed." });
+    }
+  }
+);
 
 app.post("/api/admin/wallpapers", resolveAdminContext, uploadWallpaperFields, async (req, res) => {
   const imgFile = req.files && req.files.imageFile && req.files.imageFile[0];

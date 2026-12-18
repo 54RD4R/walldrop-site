@@ -16,6 +16,7 @@
     "@11ty/eleventy": "^2.0.1",
     "@11ty/eleventy-img": "^6.0.4",
     "@11ty/eleventy-plugin-rss": "^1.2.0",
+    "@google/genai": "^3.11.1",
     "express": "^4.21.2",
     "gray-matter": "^4.0.3",
     "markdown-it": "^13.0.2",
