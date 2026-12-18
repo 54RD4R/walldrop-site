@@ -1,0 +1,17 @@
+{
+  "signature": "webp-v3:201828:1797597283851|201828:1797597283851|688x1536",
+  "derived": {
+    "hd": {
+      "filename": "anime-girl-573x1280.webp",
+      "url": "/assets/downloads/anime-girl/anime-girl-573x1280.webp",
+      "repoPath": "src/assets/variants/anime-girl/anime-girl-573x1280.webp",
+      "width": 573,
+      "height": 1280,
+      "dimensions": "573 × 1280",
+      "fileSize": "209 KB",
+      "bytes": 214260,
+      "format": "WEBP",
+      "ext": "webp"
+    }
+  }
+}
