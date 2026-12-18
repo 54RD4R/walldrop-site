@@ -1,4 +1,41 @@
 {
-  "signature": "webp-v3:29350:1797597285088|29350:1797597285088|736x1308",
-  "derived": {}
+  "signature": "webp-v3:29350:1797597285088|268778:1797597585909|2305x4096",
+  "derived": {
+    "hd": {
+      "filename": "mia-red-720x1280.webp",
+      "url": "/assets/downloads/mia-red/mia-red-720x1280.webp",
+      "repoPath": "src/assets/variants/mia-red/mia-red-720x1280.webp",
+      "width": 720,
+      "height": 1280,
+      "dimensions": "720 × 1280",
+      "fileSize": "48 KB",
+      "bytes": 49156,
+      "format": "WEBP",
+      "ext": "webp"
+    },
+    "fhd": {
+      "filename": "mia-red-1080x1920.webp",
+      "url": "/assets/downloads/mia-red/mia-red-1080x1920.webp",
+      "repoPath": "src/assets/variants/mia-red/mia-red-1080x1920.webp",
+      "width": 1080,
+      "height": 1920,
+      "dimensions": "1080 × 1920",
+      "fileSize": "93 KB",
+      "bytes": 95248,
+      "format": "WEBP",
+      "ext": "webp"
+    },
+    "2k": {
+      "filename": "mia-red-1441x2560.webp",
+      "url": "/assets/downloads/mia-red/mia-red-1441x2560.webp",
+      "repoPath": "src/assets/variants/mia-red/mia-red-1441x2560.webp",
+      "width": 1441,
+      "height": 2560,
+      "dimensions": "1441 × 2560",
+      "fileSize": "142 KB",
+      "bytes": 145144,
+      "format": "WEBP",
+      "ext": "webp"
+    }
+  }
 }
