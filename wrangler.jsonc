@@ -1,0 +1,17 @@
+{
+  "name": "walldrop-site",
+  "main": "worker.js",
+  "compatibility_date": "2025-12-01",
+  "keep_vars": true,
+  "assets": {
+    "directory": "./_site",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": [
+      "/api/*",
+      "/download/*",
+      "/vendor/ort/*"
+    ]
+  }
+}
