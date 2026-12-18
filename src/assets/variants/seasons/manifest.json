@@ -1,4 +1,41 @@
 {
-  "signature": "webp-v3:179981:1797597284175|179981:1797597284175|736x1308",
-  "derived": {}
+  "signature": "webp-v3:179981:1797597284175|1414308:1797597906321|2305x4096",
+  "derived": {
+    "hd": {
+      "filename": "seasons-720x1280.webp",
+      "url": "/assets/downloads/seasons/seasons-720x1280.webp",
+      "repoPath": "src/assets/variants/seasons/seasons-720x1280.webp",
+      "width": 720,
+      "height": 1280,
+      "dimensions": "720 × 1280",
+      "fileSize": "242 KB",
+      "bytes": 247338,
+      "format": "WEBP",
+      "ext": "webp"
+    },
+    "fhd": {
+      "filename": "seasons-1080x1920.webp",
+      "url": "/assets/downloads/seasons/seasons-1080x1920.webp",
+      "repoPath": "src/assets/variants/seasons/seasons-1080x1920.webp",
+      "width": 1080,
+      "height": 1920,
+      "dimensions": "1080 × 1920",
+      "fileSize": "442 KB",
+      "bytes": 453056,
+      "format": "WEBP",
+      "ext": "webp"
+    },
+    "2k": {
+      "filename": "seasons-1441x2560.webp",
+      "url": "/assets/downloads/seasons/seasons-1441x2560.webp",
+      "repoPath": "src/assets/variants/seasons/seasons-1441x2560.webp",
+      "width": 1441,
+      "height": 2560,
+      "dimensions": "1441 × 2560",
+      "fileSize": "679 KB",
+      "bytes": 695412,
+      "format": "WEBP",
+      "ext": "webp"
+    }
+  }
 }
