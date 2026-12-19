@@ -46,7 +46,7 @@ crops:
     zoom: 1
     enabled: true
     approved: true
-    approvedAt: '2026-12-19T09:53:49.579Z'
+    approvedAt: '2026-12-19T09:54:00.273Z'
   mobile:
     mode: expand
     style: ambient
@@ -56,7 +56,7 @@ crops:
     zoom: 1
     enabled: true
     approved: true
-    approvedAt: '2026-12-19T09:53:49.579Z'
+    approvedAt: '2026-12-19T09:54:00.273Z'
   tablet-landscape:
     mode: expand
     style: ambient
@@ -66,7 +66,7 @@ crops:
     zoom: 1
     enabled: true
     approved: true
-    approvedAt: '2026-12-19T09:53:49.579Z'
+    approvedAt: '2026-12-19T09:54:00.273Z'
   tablet-portrait:
     mode: expand
     style: ambient
@@ -76,6 +76,6 @@ crops:
     zoom: 1
     enabled: true
     approved: true
-    approvedAt: '2026-12-19T09:53:49.579Z'
+    approvedAt: '2026-12-19T09:54:00.273Z'
 ---
 This dramatic mobile wallpaper features a high-contrast profile of a figure wrapped in black fabric, with delicate white flowers blooming from their hair. The deep crimson background creates a moody, intense atmosphere that complements the dark aesthetic. Ideal for AMOLED screens, the rich reds and blacks provide a sophisticated and mysterious visual experience.
