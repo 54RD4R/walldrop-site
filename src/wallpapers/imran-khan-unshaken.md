@@ -34,5 +34,10 @@ seo:
   description: >-
     Download this dramatic black and white portrait wallpaper. A high-contrast,
     moody design perfect for dark mode and AMOLED mobile screens.
+upscaledImage: /assets/upscaled/imran-khan-unshaken-4k.png
+upscaledAt: '2026-12-19T09:34:49.992Z'
+upscaledProvider: browser-realesrgan
+upscaledModel: realesr-general-x4v3
+upscaledBackend: wasm
 ---
 This high-contrast monochrome portrait captures a moment of intense focus, utilizing deep shadows to isolate the subject's features. The stark black and white palette creates a timeless, cinematic atmosphere that is perfect for AMOLED screens. The minimalist composition ensures the image remains striking on any mobile device.

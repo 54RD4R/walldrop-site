@@ -1,14 +1,14 @@
 {
-  "signature": "4dev-v2-expand:expand:ambient:24524:1797668253355|24524:1797668253355|736x1308|{}",
+  "signature": "4dev-v2-expand:expand:ambient:24524:1797668253355|1491546:1797672889991|2305x4096|{}",
   "version": "4dev-v2-expand",
   "defaultMode": "expand",
   "defaultExpandStyle": "ambient",
   "expansionMethod": "Local non-AI canvas extension (ambient colour-matched / edge continuation / palette gradient). Not generative semantic outpainting.",
-  "masterWidth": 736,
-  "masterHeight": 1308,
-  "hasAiUpscale": false,
+  "masterWidth": 2305,
+  "masterHeight": 4096,
+  "hasAiUpscale": true,
   "recommendedFocalPoint": {
-    "x": 0.495,
+    "x": 0.496,
     "y": 0.458
   },
   "heuristics": {
@@ -16,7 +16,7 @@
     "note": "Heuristic visual indicators only (not guaranteed face or text detection).",
     "possiblePortraitSubject": false,
     "possibleHighContrastText": false,
-    "edgeDensityCenter": 0.248,
+    "edgeDensityCenter": 0.253,
     "warmSkinRatioTop": 0
   },
   "devices": {
@@ -38,6 +38,9 @@
       "available": true,
       "verified": true,
       "status": "ready",
+      "approvalStatus": "pending-approval",
+      "approvalLabel": "Pending Approval",
+      "adminPreviewUrl": "/api/admin/wallpapers/imran-khan-unshaken/variants/desktop/preview",
       "reason": null,
       "suitability": "pending-review",
       "warnings": [
@@ -60,26 +63,26 @@
         "hasExtension": true,
         "extendedAreaRatio": 0.684,
         "keptOriginalRatio": 1,
-        "scaleFactor": 1.101
+        "scaleFactor": 0.352
       },
       "crop": {
         "left": 0,
-        "top": 392,
-        "width": 736,
-        "height": 414,
-        "focalX": 0.495,
+        "top": 1227,
+        "width": 2305,
+        "height": 1297,
+        "focalX": 0.496,
         "focalY": 0.458,
         "zoom": 1,
         "keptAreaRatio": 0.317,
         "cropLossRatio": 0.683,
-        "scaleFactor": 3.478
+        "scaleFactor": 1.111
       },
-      "needsUpscale": true,
+      "needsUpscale": false,
       "filename": "imran-khan-unshaken-desktop-2560x1440.jpg",
       "url": "/assets/downloads/imran-khan-unshaken/imran-khan-unshaken-desktop-2560x1440.jpg",
       "repoPath": "src/assets/variants/imran-khan-unshaken/imran-khan-unshaken-desktop-2560x1440.jpg",
-      "jpgBytes": 152075,
-      "jpgFileSize": "149 KB",
+      "jpgBytes": 215739,
+      "jpgFileSize": "211 KB",
       "defaultFormat": "png",
       "downloadName": "walldrop4k-imran-khan-unshaken-desktop-2560x1440.png"
     },
@@ -101,6 +104,9 @@
       "available": true,
       "verified": true,
       "status": "ready",
+      "approvalStatus": "pending-approval",
+      "approvalLabel": "Pending Approval",
+      "adminPreviewUrl": "/api/admin/wallpapers/imran-khan-unshaken/variants/mobile/preview",
       "reason": null,
       "suitability": "pending-review",
       "warnings": [
@@ -123,26 +129,26 @@
         "hasExtension": true,
         "extendedAreaRatio": 0.179,
         "keptOriginalRatio": 1,
-        "scaleFactor": 0.563
+        "scaleFactor": 0.18
       },
       "crop": {
-        "left": 62,
+        "left": 197,
         "top": 0,
-        "width": 604,
-        "height": 1308,
-        "focalX": 0.495,
+        "width": 1893,
+        "height": 4096,
+        "focalX": 0.496,
         "focalY": 0.458,
         "zoom": 1,
         "keptAreaRatio": 0.821,
         "cropLossRatio": 0.179,
-        "scaleFactor": 0.685
+        "scaleFactor": 0.219
       },
       "needsUpscale": false,
       "filename": "imran-khan-unshaken-mobile-414x896.jpg",
       "url": "/assets/downloads/imran-khan-unshaken/imran-khan-unshaken-mobile-414x896.jpg",
       "repoPath": "src/assets/variants/imran-khan-unshaken/imran-khan-unshaken-mobile-414x896.jpg",
-      "jpgBytes": 30851,
-      "jpgFileSize": "30 KB",
+      "jpgBytes": 41686,
+      "jpgFileSize": "41 KB",
       "defaultFormat": "png",
       "downloadName": "walldrop4k-imran-khan-unshaken-mobile-414x896.png"
     },
@@ -164,6 +170,9 @@
       "available": true,
       "verified": true,
       "status": "ready",
+      "approvalStatus": "pending-approval",
+      "approvalLabel": "Pending Approval",
+      "adminPreviewUrl": "/api/admin/wallpapers/imran-khan-unshaken/variants/tablet-landscape/preview",
       "reason": null,
       "suitability": "pending-review",
       "warnings": [
@@ -186,26 +195,26 @@
         "hasExtension": true,
         "extendedAreaRatio": 0.648,
         "keptOriginalRatio": 1,
-        "scaleFactor": 0.612
+        "scaleFactor": 0.195
       },
       "crop": {
         "left": 0,
-        "top": 369,
-        "width": 736,
-        "height": 460,
-        "focalX": 0.495,
+        "top": 1155,
+        "width": 2305,
+        "height": 1441,
+        "focalX": 0.496,
         "focalY": 0.458,
         "zoom": 1,
         "keptAreaRatio": 0.352,
         "cropLossRatio": 0.648,
-        "scaleFactor": 1.739
+        "scaleFactor": 0.555
       },
       "needsUpscale": false,
       "filename": "imran-khan-unshaken-tablet-landscape-1280x800.jpg",
       "url": "/assets/downloads/imran-khan-unshaken/imran-khan-unshaken-tablet-landscape-1280x800.jpg",
       "repoPath": "src/assets/variants/imran-khan-unshaken/imran-khan-unshaken-tablet-landscape-1280x800.jpg",
-      "jpgBytes": 59607,
-      "jpgFileSize": "58 KB",
+      "jpgBytes": 75135,
+      "jpgFileSize": "73 KB",
       "defaultFormat": "png",
       "downloadName": "walldrop4k-imran-khan-unshaken-tablet-landscape-1280x800.png"
     },
@@ -227,6 +236,9 @@
       "available": true,
       "verified": true,
       "status": "ready",
+      "approvalStatus": "pending-approval",
+      "approvalLabel": "Pending Approval",
+      "adminPreviewUrl": "/api/admin/wallpapers/imran-khan-unshaken/variants/tablet-portrait/preview",
       "reason": null,
       "suitability": "pending-review",
       "warnings": [
@@ -249,26 +261,26 @@
         "hasExtension": true,
         "extendedAreaRatio": 0.1,
         "keptOriginalRatio": 1,
-        "scaleFactor": 0.979
+        "scaleFactor": 0.313
       },
       "crop": {
         "left": 0,
-        "top": 10,
-        "width": 736,
-        "height": 1178,
-        "focalX": 0.495,
+        "top": 32,
+        "width": 2305,
+        "height": 3688,
+        "focalX": 0.496,
         "focalY": 0.458,
         "zoom": 1,
-        "keptAreaRatio": 0.901,
-        "cropLossRatio": 0.099,
-        "scaleFactor": 1.087
+        "keptAreaRatio": 0.9,
+        "cropLossRatio": 0.1,
+        "scaleFactor": 0.347
       },
       "needsUpscale": false,
       "filename": "imran-khan-unshaken-tablet-portrait-800x1280.jpg",
       "url": "/assets/downloads/imran-khan-unshaken/imran-khan-unshaken-tablet-portrait-800x1280.jpg",
       "repoPath": "src/assets/variants/imran-khan-unshaken/imran-khan-unshaken-tablet-portrait-800x1280.jpg",
-      "jpgBytes": 73110,
-      "jpgFileSize": "71 KB",
+      "jpgBytes": 113895,
+      "jpgFileSize": "111 KB",
       "defaultFormat": "png",
       "downloadName": "walldrop4k-imran-khan-unshaken-tablet-portrait-800x1280.png"
     }
