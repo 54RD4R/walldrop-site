@@ -32,14 +32,14 @@
       "mode": "expand",
       "style": "ambient",
       "expansionMethod": "Local non-AI canvas extension (ambient colour-matched / edge continuation / palette gradient). Not generative semantic outpainting.",
-      "approved": false,
-      "approvedAt": null,
-      "pendingApproval": true,
+      "approved": true,
+      "approvedAt": "2026-12-19T09:53:49.579Z",
+      "pendingApproval": false,
       "available": true,
       "verified": true,
       "status": "ready",
       "reason": null,
-      "suitability": "pending-review",
+      "suitability": "expanded",
       "warnings": [
         "Smart Expand extends ~68% of the canvas (ambient local continuation). Preview and approve before publishing."
       ],
@@ -81,7 +81,10 @@
       "jpgBytes": 310593,
       "jpgFileSize": "303 KB",
       "defaultFormat": "png",
-      "downloadName": "walldrop4k-download-desktop-2560x1440.png"
+      "downloadName": "walldrop4k-download-desktop-2560x1440.png",
+      "approvalStatus": "approved",
+      "approvalLabel": "Approved",
+      "adminPreviewUrl": "/api/admin/wallpapers/download/variants/desktop/preview"
     },
     "mobile": {
       "id": "mobile",
@@ -95,14 +98,14 @@
       "mode": "expand",
       "style": "ambient",
       "expansionMethod": "Local non-AI canvas extension (ambient colour-matched / edge continuation / palette gradient). Not generative semantic outpainting.",
-      "approved": false,
-      "approvedAt": null,
-      "pendingApproval": true,
+      "approved": true,
+      "approvedAt": "2026-12-19T09:53:49.579Z",
+      "pendingApproval": false,
       "available": true,
       "verified": true,
       "status": "ready",
       "reason": null,
-      "suitability": "pending-review",
+      "suitability": "expanded",
       "warnings": [
         "Smart Expand extends ~18% of the canvas (ambient local continuation). Preview and approve before publishing."
       ],
@@ -144,7 +147,10 @@
       "jpgBytes": 77064,
       "jpgFileSize": "75 KB",
       "defaultFormat": "png",
-      "downloadName": "walldrop4k-download-mobile-414x896.png"
+      "downloadName": "walldrop4k-download-mobile-414x896.png",
+      "approvalStatus": "approved",
+      "approvalLabel": "Approved",
+      "adminPreviewUrl": "/api/admin/wallpapers/download/variants/mobile/preview"
     },
     "tablet-landscape": {
       "id": "tablet-landscape",
@@ -158,14 +164,14 @@
       "mode": "expand",
       "style": "ambient",
       "expansionMethod": "Local non-AI canvas extension (ambient colour-matched / edge continuation / palette gradient). Not generative semantic outpainting.",
-      "approved": false,
-      "approvedAt": null,
-      "pendingApproval": true,
+      "approved": true,
+      "approvedAt": "2026-12-19T09:53:49.579Z",
+      "pendingApproval": false,
       "available": true,
       "verified": true,
       "status": "ready",
       "reason": null,
-      "suitability": "pending-review",
+      "suitability": "expanded",
       "warnings": [
         "Smart Expand extends ~65% of the canvas (ambient local continuation). Preview and approve before publishing."
       ],
@@ -207,7 +213,10 @@
       "jpgBytes": 122870,
       "jpgFileSize": "120 KB",
       "defaultFormat": "png",
-      "downloadName": "walldrop4k-download-tablet-landscape-1280x800.png"
+      "downloadName": "walldrop4k-download-tablet-landscape-1280x800.png",
+      "approvalStatus": "approved",
+      "approvalLabel": "Approved",
+      "adminPreviewUrl": "/api/admin/wallpapers/download/variants/tablet-landscape/preview"
     },
     "tablet-portrait": {
       "id": "tablet-portrait",
@@ -221,14 +230,14 @@
       "mode": "expand",
       "style": "ambient",
       "expansionMethod": "Local non-AI canvas extension (ambient colour-matched / edge continuation / palette gradient). Not generative semantic outpainting.",
-      "approved": false,
-      "approvedAt": null,
-      "pendingApproval": true,
+      "approved": true,
+      "approvedAt": "2026-12-19T09:53:49.579Z",
+      "pendingApproval": false,
       "available": true,
       "verified": true,
       "status": "ready",
       "reason": null,
-      "suitability": "pending-review",
+      "suitability": "expanded",
       "warnings": [
         "Smart Expand extends ~10% of the canvas (ambient local continuation). Preview and approve before publishing."
       ],
@@ -270,7 +279,10 @@
       "jpgBytes": 167140,
       "jpgFileSize": "163 KB",
       "defaultFormat": "png",
-      "downloadName": "walldrop4k-download-tablet-portrait-800x1280.png"
+      "downloadName": "walldrop4k-download-tablet-portrait-800x1280.png",
+      "approvalStatus": "approved",
+      "approvalLabel": "Approved",
+      "adminPreviewUrl": "/api/admin/wallpapers/download/variants/tablet-portrait/preview"
     }
   }
 }

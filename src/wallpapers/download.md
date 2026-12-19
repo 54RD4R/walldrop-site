@@ -36,5 +36,46 @@ seo:
     Download this moody mobile wallpaper featuring a blindfolded figure with
     white flowers against a deep red background. Perfect for a dark, artistic
     aesthetic.
+crops:
+  desktop:
+    mode: expand
+    style: ambient
+    x: 0.5
+    'y': 0.5
+    scale: 1
+    zoom: 1
+    enabled: true
+    approved: true
+    approvedAt: '2026-12-19T09:53:49.579Z'
+  mobile:
+    mode: expand
+    style: ambient
+    x: 0.5
+    'y': 0.5
+    scale: 1
+    zoom: 1
+    enabled: true
+    approved: true
+    approvedAt: '2026-12-19T09:53:49.579Z'
+  tablet-landscape:
+    mode: expand
+    style: ambient
+    x: 0.5
+    'y': 0.5
+    scale: 1
+    zoom: 1
+    enabled: true
+    approved: true
+    approvedAt: '2026-12-19T09:53:49.579Z'
+  tablet-portrait:
+    mode: expand
+    style: ambient
+    x: 0.5
+    'y': 0.5
+    scale: 1
+    zoom: 1
+    enabled: true
+    approved: true
+    approvedAt: '2026-12-19T09:53:49.579Z'
 ---
 This dramatic mobile wallpaper features a high-contrast profile of a figure wrapped in black fabric, with delicate white flowers blooming from their hair. The deep crimson background creates a moody, intense atmosphere that complements the dark aesthetic. Ideal for AMOLED screens, the rich reds and blacks provide a sophisticated and mysterious visual experience.
