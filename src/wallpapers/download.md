@@ -18,8 +18,8 @@ tags:
 date: '2026-12-19T08:17:33.162Z'
 featured: false
 trending: false
-draft: true
-status: draft
+draft: false
+status: published
 compositionMode: expand
 expandStyle: ambient
 imageAlt: >-
