@@ -1,5 +1,5 @@
 {
-  "signature": "4dev-v2-expand:expand:ambient:24524:1797668253355|1491546:1797672889991|2305x4096|{}",
+  "signature": "4dev-v2-expand:expand:ambient:24524:1797668253355|1491546:1797672889991|2305x4096|{\"desktop\":{\"mode\":\"expand\",\"style\":\"ambient\",\"x\":0.5,\"y\":0.5,\"scale\":1,\"zoom\":1,\"enabled\":true},\"mobile\":{\"mode\":\"expand\",\"style\":\"ambient\",\"x\":0.5,\"y\":0.5,\"scale\":1,\"zoom\":1,\"enabled\":true},\"tablet-landscape\":{\"mode\":\"expand\",\"style\":\"ambient\",\"x\":0.5,\"y\":0.5,\"scale\":1,\"zoom\":1,\"enabled\":true},\"tablet-portrait\":{\"mode\":\"expand\",\"style\":\"ambient\",\"x\":0.5,\"y\":0.5,\"scale\":1,\"zoom\":1,\"enabled\":true}}",
   "version": "4dev-v2-expand",
   "defaultMode": "expand",
   "defaultExpandStyle": "ambient",
@@ -46,7 +46,7 @@
       "warnings": [
         "Smart Expand extends ~68% of the canvas (ambient local continuation). Preview and approve before publishing."
       ],
-      "manualOverride": false,
+      "manualOverride": true,
       "enabled": true,
       "expand": {
         "left": 875,
@@ -112,7 +112,7 @@
       "warnings": [
         "Smart Expand extends ~18% of the canvas (ambient local continuation). Preview and approve before publishing."
       ],
-      "manualOverride": false,
+      "manualOverride": true,
       "enabled": true,
       "expand": {
         "left": 0,
@@ -178,7 +178,7 @@
       "warnings": [
         "Smart Expand extends ~65% of the canvas (ambient local continuation). Preview and approve before publishing."
       ],
-      "manualOverride": false,
+      "manualOverride": true,
       "enabled": true,
       "expand": {
         "left": 415,
@@ -244,7 +244,7 @@
       "warnings": [
         "Smart Expand extends ~10% of the canvas (ambient local continuation). Preview and approve before publishing."
       ],
-      "manualOverride": false,
+      "manualOverride": true,
       "enabled": true,
       "expand": {
         "left": 40,
